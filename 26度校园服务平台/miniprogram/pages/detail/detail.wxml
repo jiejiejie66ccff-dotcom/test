@@ -1,0 +1,68 @@
+<view class="container" style="padding-top: calc(88rpx + {{statusBarHeight}}px)">
+    <view class="custom-navbar" style="padding-top: {{statusBarHeight}}px">
+        <view class="navbar-left" bindtap="goBack">
+            <text class="back-icon">←</text>
+        </view>
+        <text class="navbar-title">{{contentType === 'video' ? '视频详情' : '帖子详情'}}</text>
+        <view class="navbar-right"></view>
+    </view>
+
+    <view class="post-header">
+        <view class="avatar">{{post.userName ? post.userName.charAt(0) : '?'}}</view>
+        <view class="user-info">
+            <text class="username">{{post.userName || '匿名用户'}}</text>
+            <text class="time">{{formatTime(post.createdAt)}}</text>
+        </view>
+    </view>
+    
+    <text class="title">{{post.title}}</text>
+    
+    <image wx:if="{{post.imageUrl || post.coverUrl}}" class="post-image" src="{{post.coverUrl || post.imageUrl}}" mode="widthFix" />
+    
+    <text class="content">{{post.content}}</text>
+    
+    <view class="actions">
+        <view class="action-item" bindtap="toggleLike">
+            <text class="action-icon {{isLiked ? 'liked' : ''}}">❤️</text>
+            <text class="action-text">{{post.likeCount || 0}}</text>
+        </view>
+        <view class="action-item" bindtap="openComment">
+            <text class="action-icon">💬</text>
+            <text class="action-text">{{post.commentCount || 0}}</text>
+        </view>
+        <view class="action-item" bindtap="toggleCollect">
+            <text class="action-icon {{isCollected ? 'collected' : ''}}">{{isCollected ? '⭐' : '☆'}}</text>
+            <text class="action-text">{{post.collectCount || 0}}</text>
+        </view>
+        <view class="action-item" bindtap="sharePost">
+            <text class="action-icon">🔗</text>
+            <text class="action-text">分享</text>
+        </view>
+    </view>
+    
+    <!-- 评论区 -->
+    <view class="comment-section">
+        <text class="comment-title">评论 ({{post.commentCount || 0}})</text>
+        
+        <view wx:if="{{comments.length === 0}}" class="empty-comment">
+            <text>暂无评论，快来抢沙发吧</text>
+        </view>
+        
+        <view wx:for="{{comments}}" wx:key="id" class="comment-item">
+            <view class="comment-header">
+                <view class="comment-avatar">{{item.userName ? item.userName.charAt(0) : '?'}}</view>
+                <view class="comment-info">
+                    <text class="comment-username">{{item.userName || '匿名用户'}}</text>
+                    <text class="comment-time">{{formatTime(item.createdAt)}}</text>
+                </view>
+            </view>
+            <text class="comment-content">{{item.content}}</text>
+        </view>
+    </view>
+    
+    <!-- 评论输入 -->
+    <view class="comment-input-area">
+        <input class="comment-input" placeholder="发表评论..." bindinput="onCommentInput" />
+        <button class="comment-submit" bindtap="submitComment">发送</button>
+    </view>
+</view>

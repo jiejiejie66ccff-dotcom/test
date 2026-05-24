@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>26度校园 - 管理后台</title>
+  <link rel="stylesheet" href="css/common.css">
+  <style>
+    .admin-header { background:#1a1a2e; color:#fff; padding:20px 28px; border-radius:var(--radius-md); margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; }
+    .admin-header h2 { margin:0; font-size:20px; }
+    .admin-header .badge { background:#e74c3c; color:#fff; padding:2px 12px; border-radius:10px; font-size:12px; margin-left:8px; }
+    .tab-nav { display:flex; gap:0; background:#fff; border-radius:var(--radius-md); padding:4px; margin-bottom:20px; box-shadow:var(--shadow-sm); }
+    .tab-nav .tab { flex:1; padding:10px; text-align:center; font-size:14px; font-weight:600; border-radius:var(--radius-sm); cursor:pointer; transition:all .2s; color:var(--text-medium); }
+    .tab-nav .tab.active { background:var(--primary); color:#fff; }
+    .tab-panel { display:none; }
+    .tab-panel.active { display:block; }
+
+    /* 订单卡片 */
+    .order-card { background:#fff; border-radius:var(--radius-md); padding:16px; margin-bottom:12px; box-shadow:var(--shadow-sm); }
+    .order-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:13px; }
+    .order-user { color:var(--primary); font-weight:600; }
+    .order-no { color:var(--text-light); }
+    .st-pending { background:#fff3cd; color:#856404; padding:3px 10px; border-radius:10px; font-size:12px; font-weight:600; }
+    .st-paid { background:#d4edda; color:#155724; padding:3px 10px; border-radius:10px; font-size:12px; font-weight:600; }
+    .st-shipped { background:#cce5ff; color:#004085; padding:3px 10px; border-radius:10px; font-size:12px; font-weight:600; }
+    .st-done { background:#e2e3e5; color:#383d41; padding:3px 10px; border-radius:10px; font-size:12px; font-weight:600; }
+    .st-cancelled { background:#f8d7da; color:#721c24; padding:3px 10px; border-radius:10px; font-size:12px; font-weight:600; }
+    .order-items { margin:8px 0; }
+    .order-item { display:flex; gap:10px; padding:6px 0; font-size:13px; }
+    .order-item img { width:48px; height:48px; border-radius:6px; object-fit:cover; background:#eee; flex-shrink:0; }
+    .order-foot { display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid var(--border-color); font-size:14px; }
+
+    /* 审核卡片 */
+    .audit-card { background:#fff; border-radius:var(--radius-md); padding:16px; margin-bottom:12px; box-shadow:var(--shadow-sm); display:flex; gap:14px; align-items:center; }
+    .audit-card img { width:80px; height:80px; border-radius:8px; object-fit:cover; background:#eee; flex-shrink:0; }
+    .audit-info { flex:1; }
+    .audit-info .name { font-size:15px; font-weight:700; }
+    .audit-info .meta { font-size:12px; color:var(--text-light); margin-top:4px; }
+    .audit-actions { display:flex; gap:8px; flex-shrink:0; }
+
+    .empty { text-align:center; padding:60px 20px; color:var(--text-light); }
+    .empty .empty-icon { font-size:48px; margin-bottom:12px; }
+    .stat-row { display:flex; gap:16px; margin-bottom:16px; }
+    .stat-box { flex:1; background:#fff; border-radius:var(--radius-md); padding:16px; text-align:center; box-shadow:var(--shadow-sm); cursor:pointer; }
+    .stat-box .num { font-size:28px; font-weight:800; color:var(--primary); }
+    .stat-box .label { font-size:12px; color:var(--text-light); margin-top:4px; }
+
+    /* 账号管理 */
+    .user-filter { display:flex; gap:10px; align-items:center; margin-bottom:14px; flex-wrap:wrap; }
+    .user-filter input { flex:1; min-width:150px; padding:8px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm); font-size:13px; outline:none; }
+    .user-filter input:focus { border-color:var(--primary); }
+    .user-filter select { padding:8px 28px 8px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm); font-size:13px; outline:none; background:#fff; cursor:pointer; }
+    .user-card { background:#fff; border-radius:var(--radius-md); padding:14px 16px; margin-bottom:10px; box-shadow:var(--shadow-sm); display:flex; align-items:center; gap:14px; }
+    .user-card .avatar { width:44px; height:44px; border-radius:50%; object-fit:cover; background:#eee; flex-shrink:0; }
+    .user-card .info { flex:1; min-width:0; }
+    .user-card .info .uname { font-size:15px; font-weight:700; color:var(--text-dark); }
+    .user-card .info .udetail { font-size:12px; color:var(--text-light); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .role-badge { font-size:11px; font-weight:700; padding:2px 10px; border-radius:10px; flex-shrink:0; }
+    .role-admin { background:#e74c3c; color:#fff; }
+    .role-merchant { background:#f39c12; color:#fff; }
+    .role-user { background:#3498db; color:#fff; }
+    .user-actions { display:flex; gap:6px; flex-shrink:0; }
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:999; display:flex; align-items:center; justify-content:center; }
+    .modal-box { background:#fff; border-radius:var(--radius-md); padding:24px; width:360px; max-width:90vw; box-shadow:0 8px 30px rgba(0,0,0,.2); }
+    .modal-box h3 { margin:0 0 18px; font-size:17px; }
+    .modal-box label { display:block; font-size:13px; font-weight:600; color:var(--text-medium); margin-bottom:6px; }
+    .modal-box select, .modal-box input[type="text"] { width:100%; padding:9px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm); font-size:14px; margin-bottom:14px; outline:none; box-sizing:border-box; }
+    .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:4px; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <a class="logo" href="index.html">26度校园</a>
+  <nav><a href="index.html">首页</a><a href="product.html">点餐</a><a href="video.html">视频</a><a href="market.html">集市</a></nav>
+  <div class="header-right"><a href="cart.html" class="header-icon">🛒</a><a href="admin.html" class="header-icon" style="background:#e74c3c;color:#fff;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;">管</a><div class="user-avatar-sm" id="headerAvatar" onclick="goProfile()">👤</div></div>
+</header>
+
+<div class="page-container">
+  <div class="admin-header">
+    <h2>⚙️ 管理后台 <span class="badge" id="adminBadge">管理员</span></h2>
+    <span id="adminInfo" style="font-size:13px;"></span>
+  </div>
+
+  <div class="stat-row" id="statRow"></div>
+
+  <div class="tab-nav" id="tabNav">
+    <div class="tab" data-tab="orders" onclick="switchTab('orders')">📦 订单管理</div>
+    <div class="tab" data-tab="posts" onclick="switchTab('posts')">📝 帖子审核 <span id="postBadge" style="display:none;background:#e74c3c;color:#fff;padding:0 6px;border-radius:8px;font-size:11px;margin-left:4px;">0</span></div>
+    <div class="tab" data-tab="products" onclick="switchTab('products')">🛍️ 商品审核 <span id="productBadge" style="display:none;background:#e74c3c;color:#fff;padding:0 6px;border-radius:8px;font-size:11px;margin-left:4px;">0</span></div>
+    <div class="tab" data-tab="users" onclick="switchTab('users')">👥 账号管理</div>
+  </div>
+
+  <!-- 订单管理面板 -->
+  <div class="tab-panel active" id="panel-orders">
+    <div id="orderList"></div>
+  </div>
+
+  <!-- 帖子审核面板 -->
+  <div class="tab-panel" id="panel-posts">
+    <div id="postList"></div>
+  </div>
+
+  <!-- 商品审核面板 -->
+  <div class="tab-panel" id="panel-products">
+    <div id="productList"></div>
+  </div>
+
+  <!-- 账号管理面板 -->
+  <div class="tab-panel" id="panel-users">
+    <div class="user-filter">
+      <input type="text" id="userSearch" placeholder="🔍 搜索用户名/昵称..." oninput="loadUsers()">
+      <select id="userRoleFilter" onchange="loadUsers()">
+        <option value="all">全部角色</option>
+        <option value="admin">管理员</option>
+        <option value="merchant">商家</option>
+        <option value="user">普通用户</option>
+      </select>
+    </div>
+    <div id="userList"></div>
+  </div>
+</div>
+
+<script type="module">
+import { orderApi, postApi, productApi, getUserId, requireLogin, formatTime, imgUrl, userApi } from './js/api.js';
+
+const STATUS_MAP = {0:'待付款',1:'已付款',2:'已发货',3:'已完成',4:'已取消'};
+const STATUS_CLASS = {0:'st-pending',1:'st-paid',2:'st-shipped',3:'st-done',4:'st-cancelled'};
+let currentTab = 'orders';
+let stats = { orders: 0, pendingPosts: 0, pendingProducts: 0, totalUsers: 0 };
+
+document.addEventListener('DOMContentLoaded', async () => {
+  updateAvatar();
+  if (!getUserId()) { requireLogin(); return; }
+
+  // 验证管理员身份
+  try {
+    const u = await userApi.getInfo(getUserId());
+    if (u.role !== 'admin') {
+      showError('无权访问管理后台'); setTimeout(() => { location.href = 'index.html'; }, 1500);
+      return;
+    }
+    document.getElementById('adminInfo').textContent = `${u.nickname || u.username} (ID:${u.id})`;
+  } catch(e) {
+    showError('验证身份失败'); setTimeout(() => { location.href = 'index.html'; }, 1500);
+    return;
+  }
+
+  await Promise.all([loadOrders(), loadPendingPosts(), loadPendingProducts(), loadUsers()]);
+  updateStats();
+});
+
+function updateAvatar(){const a=localStorage.getItem('avatar'),el=document.getElementById('headerAvatar');if(a&&a!=='null')el.innerHTML=`<img src="${imgUrl(a)}" onerror="this.onerror=null;this.src='http://localhost:8080/api/h5img/banner/banner1.jpg'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;else el.innerHTML='<img src="http://localhost:8080/api/h5img/banner/banner1.jpg" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';}
+function goProfile(){location.href='mine.html';}
+window.goProfile = goProfile;
+
+window.switchTab = function(name) {
+  currentTab = name;
+  document.querySelectorAll('.tab-nav .tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.tab-nav .tab[data-tab="${name}"]`).classList.add('active');
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`panel-${name}`).classList.add('active');
+};
+
+// ==================== 订单管理 ====================
+async function loadOrders() {
+  try {
+    const orders = await orderApi.all() || [];
+    stats.orders = orders.length;
+    renderOrders(orders);
+  } catch(e) { document.getElementById('orderList').innerHTML = '<div class="empty"><div class="empty-icon">📦</div>加载失败</div>'; }
+}
+
+function renderOrders(orders) {
+  const el = document.getElementById('orderList');
+  if (!orders.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📦</div>暂无订单</div>'; return; }
+  el.innerHTML = orders.map(o => {
+    const itemsHtml = (o.items||[]).map(it => `
+      <div class="order-item">
+        <img src="${imgUrl(it.productImage||'')}" onerror="this.style.background='#ddd'">
+        <span style="flex:1">${it.productName||'商品'}</span>
+        <span>x${it.quantity}</span>
+        <span style="font-weight:600">¥${parseFloat(it.price||0).toFixed(2)}</span>
+      </div>`).join('');
+
+    let actionBtn = '';
+    if (o.status === 1) actionBtn = `<button class="btn btn-primary btn-sm" onclick="doShip(${o.id})">📦 发货</button>`;
+
+    return `<div class="order-card">
+      <div class="order-head">
+        <span class="order-user">👤 ${o.userName||'用户'+o.userId}</span>
+        <span class="order-no">${o.orderNo}</span>
+        <span class="${STATUS_CLASS[o.status]||'st-pending'}">${STATUS_MAP[o.status]||'未知'}</span>
+      </div>
+      <div class="order-items">${itemsHtml}</div>
+      <div class="order-foot">
+        <span>${formatTime(o.createdAt)}</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <strong style="color:var(--primary);">¥${parseFloat(o.totalAmount||0).toFixed(2)}</strong>
+          ${actionBtn}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+window.doShip = async function(id) {
+  if(!confirm('确认发货？')) return;
+  try {
+    await orderApi.ship(id);
+    showSuccess('发货成功');
+    await loadOrders();
+  } catch(e) { showError(e.message); }
+};
+
+// ==================== 帖子审核 ====================
+async function loadPendingPosts() {
+  try {
+    const posts = await postApi.pending() || [];
+    stats.pendingPosts = posts.length;
+    renderPosts(posts);
+    updateStats();
+  } catch(e) { document.getElementById('postList').innerHTML = '<div class="empty"><div class="empty-icon">📝</div>加载失败</div>'; }
+}
+
+function renderPosts(posts) {
+  const el = document.getElementById('postList');
+  if (!posts.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">📝</div>暂无待审核帖子</div>'; return; }
+  el.innerHTML = posts.map(p => `
+    <div class="audit-card">
+      <img src="${imgUrl(p.imageUrl||'')}" onerror="this.style.background='#ddd'">
+      <div class="audit-info">
+        <div class="name">${p.title||'无标题'}</div>
+        <div class="meta">👤 ${p.userName||'-'} | 🏷 ${p.categoryName||'-'} | 🕒 ${formatTime(p.createdAt)}</div>
+        <div class="meta" style="margin-top:4px;">${(p.content||'').substring(0,100)}</div>
+      </div>
+      <div class="audit-actions">
+        <button class="btn btn-success btn-sm" onclick="auditPost(${p.id},1)">✅ 通过</button>
+        <button class="btn btn-danger btn-sm" onclick="auditPost(${p.id},-1)">❌ 驳回</button>
+      </div>
+    </div>`).join('');
+}
+
+window.auditPost = async function(id, status) {
+  if(!confirm(status===1?'确认审核通过？':'确认驳回？')) return;
+  try {
+    await api('/post/'+id+'/audit?status='+status, {method:'PUT'});
+    showSuccess(status===1?'已通过':'已驳回');
+    await loadPendingPosts();
+  } catch(e) { showError(e.message); }
+};
+
+// ==================== 商品审核 ====================
+async function loadPendingProducts() {
+  try {
+    const products = await productApi.pending() || [];
+    stats.pendingProducts = products.length;
+    renderProducts(products);
+    updateStats();
+  } catch(e) { document.getElementById('productList').innerHTML = '<div class="empty"><div class="empty-icon">🛍️</div>加载失败</div>'; }
+}
+
+function renderProducts(products) {
+  const el = document.getElementById('productList');
+  if (!products.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">🛍️</div>暂无待审核商品</div>'; return; }
+  el.innerHTML = products.map(p => `
+    <div class="audit-card">
+      <img src="${imgUrl(p.image||'')}" onerror="this.style.background='#ddd'">
+      <div class="audit-info">
+        <div class="name">${p.name||'商品'}</div>
+        <div class="meta">💰 ¥${parseFloat(p.price||0).toFixed(2)} | 📦 库存:${p.stock||0}</div>
+        <div class="meta" style="margin-top:4px;">${(p.description||'').substring(0,80)}</div>
+      </div>
+      <div class="audit-actions">
+        <button class="btn btn-success btn-sm" onclick="auditProduct(${p.id},1)">✅ 通过</button>
+        <button class="btn btn-danger btn-sm" onclick="auditProduct(${p.id},-1)">❌ 驳回</button>
+      </div>
+    </div>`).join('');
+}
+
+window.auditProduct = async function(id, status) {
+  if(!confirm(status===1?'确认审核通过？':'确认驳回？')) return;
+  try {
+    await api('/product/'+id+'/audit?status='+status, {method:'PUT'});
+    showSuccess(status===1?'已通过':'已驳回');
+    await loadPendingProducts();
+  } catch(e) { showError(e.message); }
+};
+
+function updateStats() {
+  document.getElementById('statRow').innerHTML = `
+    <div class="stat-box" style="cursor:pointer" onclick="switchTab('orders')"><div class="num">${stats.orders}</div><div class="label">总订单数</div></div>
+    <div class="stat-box" style="cursor:pointer" onclick="switchTab('posts')"><div class="num" style="${stats.pendingPosts>0?'color:#e74c3c':''}">${stats.pendingPosts}</div><div class="label">待审核帖子</div></div>
+    <div class="stat-box" style="cursor:pointer" onclick="switchTab('products')"><div class="num" style="${stats.pendingProducts>0?'color:#e74c3c':''}">${stats.pendingProducts}</div><div class="label">待审核商品</div></div>
+    <div class="stat-box" style="cursor:pointer" onclick="switchTab('users')"><div class="num">${stats.totalUsers}</div><div class="label">总账号数</div></div>`;
+  const pb = document.getElementById('postBadge');
+  if(stats.pendingPosts>0){pb.style.display='inline';pb.textContent=stats.pendingPosts;}else{pb.style.display='none';}
+  const prb = document.getElementById('productBadge');
+  if(stats.pendingProducts>0){prb.style.display='inline';prb.textContent=stats.pendingProducts;}else{prb.style.display='none';}
+}
+
+// ==================== 账号管理 ====================
+const ROLE_LABELS = { admin: '管理员', merchant: '商家', user: '用户' };
+const ROLE_CLASS_MAP = { admin: 'role-admin', merchant: 'role-merchant', user: 'role-user' };
+
+let allUserList = [];
+
+async function loadUsers() {
+  const keyword = document.getElementById('userSearch').value.trim();
+  const role = document.getElementById('userRoleFilter').value;
+  try {
+    allUserList = await userApi.allUsers(keyword, role) || [];
+    stats.totalUsers = allUserList.length;
+    renderUsers();
+    updateStats();
+  } catch(e) { document.getElementById('userList').innerHTML = '<div class="empty"><div class="empty-icon">👥</div>加载失败</div>'; }
+}
+
+function renderUsers() {
+  const el = document.getElementById('userList');
+  if (!allUserList.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">👥</div>暂无账号数据</div>';
+    return;
+  }
+  el.innerHTML = allUserList.map(u => `
+    <div class="user-card">
+      <img class="avatar" src="${imgUrl(u.avatar||'')}" onerror="this.style.background='#ddd';this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect fill=%22%23ddd%22 width=%22100%22 height=%22100%22/><text x=%2250%22 y=%2258%22 text-anchor=%22middle%22 font-size=%2240%22 fill=%22%23999%22>👤</text></svg>'">
+      <div class="info">
+        <div class="uname">${u.nickname || u.username} <span style="font-size:11px;color:#999;">ID:${u.id}</span></div>
+        <div class="udetail">📧 ${u.username}${u.phone ? ' | 📱 '+u.phone : ''} | 🕒 ${formatTime(u.createdAt)}</div>
+      </div>
+      <span class="role-badge ${ROLE_CLASS_MAP[u.role]||'role-user'}">${ROLE_LABELS[u.role]||u.role}</span>
+      <div class="user-actions">
+        ${u.role!=='admin'?`<button class="btn btn-sm" style="background:#f0f0f0;color:#333;border:none;font-size:12px;padding:5px 10px;" onclick="openRoleModal(${u.id}, '${u.role}', '${u.username}')">改角色</button>`:''}
+        ${u.role!=='admin'?`<button class="btn btn-danger btn-sm" onclick="doDeleteUser(${u.id}, '${(u.nickname||u.username).replace(/'/g, "\\'")}')">删除</button>`:`<span style="font-size:11px;color:#999;">不可删</span>`}
+      </div>
+    </div>`).join('');
+}
+
+// 改角色弹窗
+window.openRoleModal = function(id, currentRole, username) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'roleModal';
+  overlay.onclick = function(e){ if(e.target===this)this.remove(); };
+  overlay.innerHTML = `
+    <div class="modal-box">
+      <h3>修改角色 - ${username}</h3>
+      <label>选择新角色：</label>
+      <select id="newRoleSelect">
+        <option value="user" ${currentRole==='user'?'selected':''}>普通用户</option>
+        <option value="merchant" ${currentRole==='merchant'?'selected':''}>商家</option>
+        <option value="admin" ${currentRole==='admin'?'selected':''}>管理员</option>
+      </select>
+      <div class="modal-actions">
+        <button class="btn btn-sm" style="background:#eee;" onclick="document.getElementById('roleModal').remove()">取消</button>
+        <button class="btn btn-primary btn-sm" onclick="doChangeRole(${id})">确认修改</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+};
+
+window.doChangeRole = async function(userId) {
+  const role = document.getElementById('newRoleSelect').value;
+  if(!confirm(`确认将此用户设为「${ROLE_LABELS[role]}」？`)) return;
+  try {
+    await userApi.updateRole(userId, role);
+    showSuccess(`已设为${ROLE_LABELS[role]}`);
+    document.getElementById('roleModal').remove();
+    await loadUsers();
+  } catch(e) { showError(e.message); }
+};
+
+window.doDeleteUser = async function(id, name) {
+  if(!confirm(`确认删除用户「${name}」？\n⚠️ 该用户的订单、帖子、收藏等关联数据将全部清除！`)) return;
+  if(!confirm('再次确认：此操作不可恢复！')) return;
+  try {
+    await userApi.deleteUser(id);
+    showSuccess('账号已删除');
+    await loadUsers();
+  } catch(e) { showError(e.message); }
+};
+
+// 通用 API（非导出模块内部用）
+async function api(url, opts={}) {
+  const token = localStorage.getItem('token');
+  const headers = {};
+  if(!(opts.body instanceof FormData)) headers['Content-Type'] = 'application/json';
+  if(token) headers['Authorization'] = 'Bearer '+token;
+  const res = await fetch('http://localhost:8080/api'+url, {...opts, headers});
+  const data = await res.json();
+  if(data.code===200) return data.data;
+  throw new Error(data.message||'请求失败');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>26度校园 - 发布动态</title>
+  <link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+
+<header class="header">
+  <a class="logo" href="index.html">26度校园</a><nav><a href="index.html">首页</a><a href="product.html">点餐</a><a href="video.html">视频</a><a href="market.html">集市</a></nav>
+  <div class="header-right"><a href="cart.html" class="header-icon">🛒</a><span class="header-icon">🔔</span><div class="user-avatar-sm" id="headerAvatar" onclick="goProfile()">👤</div></div>
+</header>
+
+<div class="page-container">
+  <h1 class="page-title">📝 发布动态</h1>
+  <div class="card">
+    <form onsubmit="submitPost(event)" style="max-width:640px;">
+      <div class="form-group"><label class="form-label">标题 *</label><input class="form-input" type="text" id="postTitle" placeholder="请输入标题" required></div>
+      <div class="form-group"><label class="form-label">分类</label><select class="form-input" id="postCategory"><option value="">选择分类</option><option>二手交易</option><option>失物招领</option><option>兼职招聘</option><option>校园公告</option><option>美食推荐</option><option>学习资料</option><option>其他</option></select></div>
+      <div class="form-group"><label class="form-label">内容 *</label><textarea class="form-input textarea-field" id="postContent" rows="5" placeholder="写下你的动态..." required></textarea></div>
+      <div class="form-group"><label class="form-label">配图</label>
+        <input type="file" accept="image/*" onchange="uploadImg(event)">
+        <img id="previewImg" src="" style="max-width:200px;margin-top:8px;border-radius:8px;display:none;">
+        <input type="hidden" id="imageUrl" value="">
+        <button type="button" class="btn btn-ghost" onclick="clearImage()" style="margin-top:6px;display:none;" id="clearBtn">移除图片</button>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg" style="min-width:160px;">发布动态</button>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+import { postApi, uploadApi, getUserId, requireLogin, imgUrl } from './js/api.js';
+let uploadedImageUrl = '';
+
+document.addEventListener('DOMContentLoaded', () => { updateAvatar(); });
+function updateAvatar(){const a=localStorage.getItem('avatar'),el=document.getElementById('headerAvatar');if(a&&a!=='null')el.innerHTML=`<img src="${imgUrl(a)}" onerror="this.onerror=null;this.src='http://localhost:8080/api/h5img/banner/banner1.jpg'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;else el.innerHTML='<img src="http://localhost:8080/api/h5img/banner/banner1.jpg" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';}
+function goProfile(){location.href=getUserId()?'mine.html':'login.html';}window.goProfile=goProfile;
+
+window.uploadImg = async function(e){
+  const file=e.target.files[0];if(!file)return;
+  try{ const url=await uploadApi(file); uploadedImageUrl=url; document.getElementById('imageUrl').value=url;
+    const imgEl=document.getElementById('previewImg');imgEl.src=imgUrl(url);imgEl.style.display='block'; document.getElementById('clearBtn').style.display='inline-block'; showSuccess('图片上传成功'); }
+  catch(err){showError('图片上传失败');}
+};
+window.clearImage = function(){uploadedImageUrl='';document.getElementById('imageUrl').value='';
+  document.getElementById('previewImg').style.display='none';document.getElementById('clearBtn').style.display='none';};
+
+window.submitPost = async function(e){
+  e.preventDefault();
+  const uid=getUserId(); if(!uid&&!requireLogin())return;
+  const title=document.getElementById('postTitle').value.trim();
+  const content=document.getElementById('postContent').value.trim();
+  const categoryName=document.getElementById('postCategory').value;
+  if(!title||!content){showError('请填写必填项');return;}
+  const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='发布中...';
+  try{
+    await postApi.create({userId:uid,title,content,imageUrl:uploadedImageUrl||undefined,
+      categoryName:categoryName||undefined,userName:localStorage.getItem('nickname')||'用户'});
+    showSuccess('发布成功！');setTimeout(()=>location.href='market.html',1000);
+  }catch(err){showError(err.message);btn.disabled=false;btn.textContent='发布动态';}
+};
+</script>
+</body>
+</html>

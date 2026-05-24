@@ -1,0 +1,53 @@
+<view class="post-page">
+  <view class="custom-navbar">
+    <view class="navbar-left" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <text class="navbar-title">发布信息</text>
+    <view class="navbar-right"></view>
+  </view>
+
+  <view class="post-form">
+    <view class="form-item">
+      <text class="form-label">选择分类</text>
+      <picker mode="selector" range="{{categories}}" range-key="name" bindchange="onCategoryChange">
+        <view class="picker-value">
+          {{selectedCategory.name || '请选择'}}
+        </view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">标题</text>
+      <input class="form-input" placeholder="请输入标题" value="{{title}}" bindinput="onTitleInput" />
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">详细内容</text>
+      <textarea class="form-textarea" placeholder="请输入详细内容" value="{{content}}" bindinput="onContentInput"></textarea>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">上传图片（选填，最多9张）</text>
+      <view class="image-upload-area">
+        <view wx:for="{{imageList}}" wx:key="*this" class="image-preview-item">
+          <image src="{{item}}" mode="aspectFill" class="preview-img" />
+          <view class="image-remove-btn" catchtap="removeImage" data-index="{{index}}">
+            <text class="remove-icon">×</text>
+          </view>
+        </view>
+        <view wx:if="{{imageList.length < 9}}" class="image-add-btn" bindtap="chooseImage">
+          <text class="add-icon">+</text>
+          <text class="add-text">添加图片</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">联系方式（选填）</text>
+      <input class="form-input" placeholder="请输入联系方式" value="{{contact}}" bindinput="onContactInput" />
+    </view>
+
+    <button class="submit-btn" bindtap="submitPost">发布</button>
+  </view>
+</view>

@@ -1,0 +1,163 @@
+.register-page {
+  min-height: 100vh;
+  background-color: #f5f5f5;
+}
+
+.custom-navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 88rpx;
+  padding-top: 44rpx;
+  background-color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 24rpx;
+  padding-right: 24rpx;
+  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+  z-index: 100;
+}
+
+.navbar-left {
+  width: 80rpx;
+  display: flex;
+  align-items: center;
+}
+
+.back-icon {
+  font-size: 36rpx;
+  color: #333;
+}
+
+.navbar-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.navbar-right {
+  width: 80rpx;
+}
+
+.register-form {
+  margin-top: 132rpx;
+  padding: 40rpx 24rpx;
+}
+
+.form-item {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 30rpx;
+  margin-bottom: 24rpx;
+}
+
+.form-label {
+  display: block;
+  font-size: 28rpx;
+  color: #333;
+  margin-bottom: 16rpx;
+  font-weight: 500;
+}
+
+.form-input {
+  width: 100%;
+  height: 64rpx;
+  font-size: 28rpx;
+  border: none;
+  outline: none;
+}
+
+.form-actions {
+  margin-top: 60rpx;
+}
+
+.register-btn {
+  width: 100%;
+  height: 88rpx;
+  background: linear-gradient(135deg, #ff6b6b, #ff4757);
+  color: #fff;
+  font-size: 32rpx;
+  font-weight: bold;
+  border-radius: 44rpx;
+  border: none;
+  line-height: 88rpx;
+}
+
+.register-btn::after {
+  border: none;
+}
+
+.login-link {
+  display: flex;
+  justify-content: center;
+  margin-top: 40rpx;
+}
+
+.link-text {
+  font-size: 26rpx;
+  color: #999;
+}
+
+.link-btn {
+  font-size: 26rpx;
+  color: #ff4757;
+  margin-left: 8rpx;
+}
+
+.register-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 40rpx;
+  flex-wrap: wrap;
+  padding: 0 40rpx;
+}
+
+.footer-text {
+  font-size: 24rpx;
+  color: #999;
+}
+
+.link-text {
+  font-size: 24rpx;
+  color: #ff4757;
+  margin: 0 8rpx;
+}
+
+.role-switch {
+  display: flex;
+  gap: 20rpx;
+}
+
+.role-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24rpx 0;
+  border-radius: 14rpx;
+  border: 3rpx solid #e0e0e0;
+  transition: all 0.3s;
+}
+
+.role-item.active {
+  border-color: #ff4757;
+  background: #fff5f5;
+}
+
+.role-icon {
+  font-size: 48rpx;
+  margin-bottom: 8rpx;
+}
+
+.role-name {
+  font-size: 26rpx;
+  color: #999;
+}
+
+.role-item.active .role-name {
+  color: #ff4757;
+  font-weight: bold;
+}

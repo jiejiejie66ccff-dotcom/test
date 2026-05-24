@@ -1,0 +1,47 @@
+<view class="login-page">
+  <view class="login-navbar" bindtap="goBack">
+    <text class="login-back-icon">←</text>
+  </view>
+
+  <view class="login-header">
+    <text class="logo">🏪</text>
+    <text class="app-name">26度</text>
+    <text class="slogan">26度校园生活平台</text>
+  </view>
+
+  <view class="login-form">
+    <view class="form-item">
+      <text class="form-label">用户名</text>
+      <input 
+        class="form-input" 
+        placeholder="请输入用户名"
+        value="{{username}}"
+        bindinput="onUsernameInput"
+      />
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">密码</text>
+      <input 
+        class="form-input"
+        type="text"
+        password="{{true}}"
+        placeholder="请输入密码"
+        value="{{password}}"
+        bindinput="onPasswordInput"
+      />
+    </view>
+
+    <view class="form-actions">
+      <button class="login-btn" bindtap="login">登录</button>
+      <button class="register-btn" bindtap="goToRegister">注册新账号</button>
+    </view>
+  </view>
+
+  <view class="login-footer">
+    <text class="footer-text">登录即表示同意</text>
+    <text class="link-text">《用户协议》</text>
+    <text class="footer-text">和</text>
+    <text class="link-text">《隐私政策》</text>
+  </view>
+</view>

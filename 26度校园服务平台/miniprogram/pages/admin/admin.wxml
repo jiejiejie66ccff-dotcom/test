@@ -1,0 +1,122 @@
+<view class="admin-page">
+  <view class="custom-navbar" style="padding-top: {{statusBarHeight}}px">
+    <view class="navbar-left" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <text class="navbar-title">管理后台</text>
+    <view class="navbar-right"></view>
+  </view>
+
+  <!-- Tab -->
+  <view class="tabs-bar" style="top: calc(88rpx + {{statusBarHeight}}px)">
+    <view class="tab-item {{currentTab === 'post' ? 'active' : ''}}" data-tab="post" bindtap="switchTab">
+      帖子 <text class="badge" wx:if="{{postQueue.length > 0}}">{{postQueue.length}}</text>
+    </view>
+    <view class="tab-item {{currentTab === 'product' ? 'active' : ''}}" data-tab="product" bindtap="switchTab">
+      商品 <text class="badge" wx:if="{{productQueue.length > 0}}">{{productQueue.length}}</text>
+    </view>
+    <view class="tab-item {{currentTab === 'user' ? 'active' : ''}}" data-tab="user" bindtap="switchTab">
+      账号
+    </view>
+  </view>
+
+  <!-- 帖子审核列表 -->
+  <view class="audit-list" wx:if="{{currentTab === 'post'}}">
+    <view class="empty-state" wx:if="{{postQueue.length === 0}}">
+      <text class="empty-icon">📭</text>
+      <text class="empty-text">暂无待审核帖子</text>
+    </view>
+    <view class="audit-card" wx:for="{{postQueue}}" wx:key="id">
+      <view class="audit-header">
+        <view class="audit-avatar">{{item.userName ? item.userName.charAt(0) : '?'}}</view>
+        <view class="audit-meta">
+          <text class="audit-author">{{item.userName || '匿名用户'}}</text>
+          <text class="audit-category">📌 {{item.categoryName}}</text>
+        </view>
+        <text class="audit-time">{{item.createTime}}</text>
+      </view>
+      <text class="audit-title">{{item.title}}</text>
+      <text class="audit-content">{{item.content}}</text>
+      <image wx:if="{{item.imageUrl}}" class="audit-image" src="{{item.imageUrl}}" mode="widthFix" />
+      <view class="audit-actions">
+        <button class="audit-btn approve" data-id="{{item.id}}" data-type="post" bindtap="approve">✅ 通过</button>
+        <button class="audit-btn reject" data-id="{{item.id}}" data-type="post" bindtap="reject">❌ 拒绝</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 商品审核列表 -->
+  <view class="audit-list" wx:if="{{currentTab === 'product'}}">
+    <view class="empty-state" wx:if="{{productQueue.length === 0}}">
+      <text class="empty-icon">📦</text>
+      <text class="empty-text">暂无待审核商品</text>
+    </view>
+    <view class="audit-card" wx:for="{{productQueue}}" wx:key="id">
+      <view class="audit-header">
+        <text class="audit-author">商家：{{item.merchantName || '未知'}}</text>
+        <text class="audit-category">🏷️ {{item.categoryName}}</text>
+      </view>
+      <view class="product-row">
+        <image class="product-thumb" src="{{item.image}}" mode="aspectFill" />
+        <view class="product-info">
+          <text class="audit-title">{{item.name}}</text>
+          <text class="audit-content">{{item.description}}</text>
+          <view class="product-price-row">
+            <text class="product-price">¥{{item.price}}</text>
+            <text class="product-original" wx:if="{{item.originalPrice}}">¥{{item.originalPrice}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="audit-actions">
+        <button class="audit-btn approve" data-id="{{item.id}}" data-type="product" bindtap="approve">✅ 通过</button>
+        <button class="audit-btn reject" data-id="{{item.id}}" data-type="product" bindtap="reject">❌ 拒绝</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 账号管理 -->
+  <view class="user-mgmt" wx:if="{{currentTab === 'user'}}">
+    <!-- 搜索栏 -->
+    <view class="user-search-bar">
+      <input class="user-search-input" placeholder="搜索用户名/昵称" value="{{userKeyword}}" bindinput="onUserSearchInput" bindconfirm="onUserSearch" />
+      <text class="user-search-btn" bindtap="onUserSearch">🔍</text>
+    </view>
+
+    <!-- 角色筛选 -->
+    <view class="user-filter">
+      <text class="filter-label">角色：</text>
+      <text class="filter-item {{userFilterRole === '' ? 'active' : ''}}" data-role="" bindtap="onUserFilter">全部</text>
+      <text class="filter-item {{userFilterRole === 'user' ? 'active' : ''}}" data-role="user" bindtap="onUserFilter">用户</text>
+      <text class="filter-item {{userFilterRole === 'merchant' ? 'active' : ''}}" data-role="merchant" bindtap="onUserFilter">商家</text>
+      <text class="filter-item {{userFilterRole === 'admin' ? 'active' : ''}}" data-role="admin" bindtap="onUserFilter">管理员</text>
+      <text class="user-total">共{{users.length}}个</text>
+    </view>
+
+    <!-- 用户列表 -->
+    <view class="user-list" wx:if="{{users.length > 0}}">
+      <view class="user-card" wx:for="{{users}}" wx:key="id">
+        <view class="user-avatar">{{item.nickname ? item.nickname.charAt(0) : (item.username ? item.username.charAt(0) : '?')}}</view>
+        <view class="user-info">
+          <view class="user-name-row">
+            <text class="user-name">{{item.nickname || item.username || '未设置'}}</text>
+            <text class="user-role-tag role-{{item.role}}">{{item.role === 'admin' ? '管理员' : (item.role === 'merchant' ? '商家' : '用户')}}</text>
+          </view>
+          <text class="user-username">@{{item.username}}</text>
+          <view class="user-meta">
+            <text class="user-phone" wx:if="{{item.phone}}">📞 {{item.phone}}</text>
+            <text class="user-date">{{item.createdAt}}</text>
+          </view>
+        </view>
+        <view class="user-actions">
+          <text class="user-action-change" data-id="{{item.id}}" data-role="{{item.role}}" bindtap="onChangeRole">角色</text>
+          <text class="user-action-delete" data-id="{{item.id}}" data-username="{{item.username}}" bindtap="onDeleteUser">删除</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="empty-state" wx:if="{{users.length === 0 && !userLoading}}">
+      <text class="empty-icon">👥</text>
+      <text class="empty-text">暂无用户数据</text>
+    </view>
+  </view>
+</view>

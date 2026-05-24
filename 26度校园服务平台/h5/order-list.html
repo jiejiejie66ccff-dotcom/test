@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>26度校园 - 我的订单</title>
+  <link rel="stylesheet" href="css/common.css">
+  <style>
+    .tab-bar { display:flex; gap:0; background:#fff; border-radius:var(--radius-md); padding:4px; margin-bottom:20px; box-shadow:var(--shadow-sm); }
+    .tab-btn { flex:1; padding:10px; text-align:center; font-size:14px; font-weight:600; border-radius:var(--radius-sm); cursor:pointer; transition:all .2s; color:var(--text-medium); }
+    .tab-btn.active { background:var(--primary); color:#fff; }
+    .tab-btn:hover:not(.active) { background:#f5f5f7; }
+
+    .order-card { background:#fff; border-radius:var(--radius-md); padding:18px; margin-bottom:14px; box-shadow:var(--shadow-sm); }
+    .oc-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; font-size:13px; }
+    .oc-no { font-weight:700; }
+    .oc-status { padding:3px 12px; border-radius:12px; font-size:12px; font-weight:600; }
+    .oc-items {}
+    .oc-item { display:flex; gap:12px; padding:10px 0; }
+    .oc-item img { width:60px; height:60px; border-radius:8px; object-fit:cover; background:#eee; flex-shrink:0; }
+    .oc-item-info { flex:1; }
+    .oc-item-name { font-size:14px; font-weight:600; }
+    .oc-item-spec { font-size:12.5px; color:var(--text-light); margin-top:2px; }
+    .oc-item-right { text-align:right; flex-shrink:0; }
+    .oc-item-price { font-size:14px; font-weight:700; color:var(--primary); }
+    .oc-footer { display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:12px; border-top:1px solid var(--border-color); }
+    .oc-total { font-size:15px; font-weight:700; }
+    .oc-actions { display:flex; gap:8px; }
+
+    /* 状态颜色 */
+    .st-0 { background:#fff3cd; color:#856404; }   /* 待付款 */
+    .st-1 { background:#d4edda; color:#155724; }   /* 已付款 */
+    .st-2 { background:#cce5ff; color:#004085; }   /* 已发货 */
+    .st-3 { background:#e2e3e5; color:#383d41; }   /* 已完成 */
+    .st-4 { background:#f8d7da; color:#721c24; }   /* 已取消 */
+
+    /* 评价区域 */
+    .review-area { margin-top:12px; padding-top:12px; border-top:1px solid var(--border-color); }
+    .stars { display:inline-flex; gap:3px; font-size:18px; }
+    .star { cursor:pointer; transition:transform .15s; user-select:none; }
+    .star:hover { transform:scale(1.25); }
+    .star.filled { color:#f39c12; } .star.empty { color:#ddd; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <a class="logo" href="index.html">26度校园</a><nav><a href="index.html">首页</a><a href="product.html">点餐</a><a href="video.html">视频</a><a href="market.html">集市</a></nav>
+  <div class="header-right"><a href="cart.html" class="header-icon">🛒</a><span class="header-icon">🔔</span><div class="user-avatar-sm" id="headerAvatar" onclick="goProfile()">👤</div></div>
+</header>
+
+<div class="page-container">
+  <h1 class="page-title">🧾 我的订单</h1>
+  <div class="tab-bar" id="tabBar">
+    <div class="tab-btn active" data-tab="" onclick="switchTab('',this)">全部</div>
+    <div class="tab-btn" data-tab="0" onclick="switchTab(0,this)">待付款</div>
+    <div class="tab-btn merchant-pay" data-tab="1" onclick="switchTab(1,this)">已付款</div>
+    <div class="tab-btn merchant-ship" data-tab="2" onclick="switchTab(2,this)">待收货</div>
+    <div class="tab-btn" data-tab="3" onclick="switchTab(3,this)">已完成</div>
+    <div class="tab-btn" data-tab="4" onclick="switchTab(4,this)">已取消</div>
+  </div>
+  <div id="orderList"></div>
+</div>
+
+<script type="module">
+import { orderApi, getUserId, requireLogin, formatTime, imgUrl, userApi, productApi } from './js/api.js';
+
+// 后端状态码：0=待付款 1=已付款 2=已发货 3=已完成 4=已取消
+// 学生/普通用户视角
+const statusMapUser = {0:'待付款',1:'已付款',2:'待收货',3:'已完成',4:'已取消'};
+// 商家视角：待付款→待付款，已付款→待发货，已发货→已发货
+const statusMapMerchant = {0:'待付款',1:'待发货',2:'已发货',3:'已完成',4:'已取消'};
+const statusClass = {0:'st-0',1:'st-1',2:'st-2',3:'st-3',4:'st-4'};
+let statusMap = statusMapUser; // 动态切换
+let allOrders = [];
+let currentFilter = '';
+let isMerchant = false; // 是否为商家（可操作发货）
+
+document.addEventListener('DOMContentLoaded', async () => {
+  updateAvatar();
+  if (!getUserId() && !requireLogin()) return;
+  // 检测用户角色：商家或管理员可以发货
+  try {
+    const u = await userApi.getInfo(getUserId());
+    isMerchant = (u.role === 'admin' || u.role === 'merchant');
+    if (isMerchant) {
+      document.querySelector('.page-title').textContent = '🧾 订单管理（商家）';
+      // 商家视角：切换状态文字和tab标签
+      statusMap = statusMapMerchant;
+      const payTab = document.querySelector('.merchant-pay');
+      const shipTab = document.querySelector('.merchant-ship');
+      if (payTab) payTab.textContent = '待发货';
+      if (shipTab) shipTab.textContent = '已发货';
+    }
+  } catch(e) { console.warn('检测用户角色失败:', e); }
+  await loadOrders();
+});
+function updateAvatar(){const a=localStorage.getItem('avatar'),el=document.getElementById('headerAvatar');if(a&&a!=='null')el.innerHTML=`<img src="${imgUrl(a)}" onerror="this.onerror=null;this.src='http://localhost:8080/api/h5img/banner/banner1.jpg'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;else el.innerHTML='<img src="http://localhost:8080/api/h5img/banner/banner1.jpg" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';}
+function goProfile(){location.href=getUserId()?'mine.html':'login.html';}
+window.goProfile=goProfile;
+
+async function loadOrders() {
+  try {
+    console.log('正在加载订单列表, userId:', getUserId(), 'isMerchant:', isMerchant);
+    // 商家角色：查询该商家收到的所有订单；普通用户：查询自己的订单
+    if (isMerchant) {
+      allOrders = await orderApi.listByMerchant(getUserId()) || [];
+    } else {
+      allOrders = await orderApi.list(getUserId()) || [];
+    }
+    console.log('获取到订单数据:', allOrders);
+    renderOrders();
+  } catch(e) {
+    console.error('加载订单失败:', e);
+    showError(e.message || '加载失败');
+  }
+}
+
+window.switchTab = function(tab, el) {
+  currentFilter = String(tab);
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active'); renderOrders();
+};
+
+function renderOrders() {
+  const filtered = currentFilter === '' ? allOrders : allOrders.filter(o => String(o.status) === currentFilter);
+  const el = document.getElementById('orderList');
+
+  // 调试信息
+  console.log(`当前过滤状态: "${currentFilter}", 总订单数: ${allOrders.length}, 过滤后: ${filtered.length}`);
+
+  if (!filtered.length) {
+    const tabName = currentFilter !== '' ? (statusMap[currentFilter]||'') : '';
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">${tabName ? tabName+'暂无' : '暂无'}订单</div></div>`;
+    return;
+  }
+
+  el.innerHTML = filtered.map(o => {
+    const st = o.status;
+    const itemsHtml = (o.items||[]).map(it => {
+      const unitPrice = parseFloat(it.price||0);
+      const qty = it.quantity||1;
+      const itemTotal = parseFloat(it.total||0) || (unitPrice * qty); // 后端返回的total是小计(单价*数量)
+      return `<div class="oc-item"><img src="${imgUrl(it.productImage||'')}" onerror="this.style.background='#ddd'">
+       <div class="oc-item-info"><div class="oc-item-name">${it.productName||'未知商品'}</div><div class="oc-item-spec">x${qty}</div></div>
+       <div class="oc-item-right"><div class="oc-item-price">¥${unitPrice.toFixed(2)}</div><div style="font-size:11px;color:#999;">小计:¥${itemTotal.toFixed(2)}</div></div></div>`;
+    }).join('');
+
+    let actions = '';
+    if (st === 0) actions += `<button class="btn btn-outline btn-sm" onclick="doPay(${o.id},'${o.orderNo||''}')">去付款</button><button class="btn btn-danger btn-sm" onclick="cancelOrder(${o.id})">取消</button>`;
+    else if (st === 1) {
+      // 已付款：商家可发货，普通用户显示"待发货中"
+      if (isMerchant) actions += `<button class="btn btn-primary btn-sm" onclick="doShip(${o.id})">📦 发货</button>`;
+      else actions += `<span style="font-size:12px;color:#999;padding:4px 8px;">等待商家发货...</span>`;
+    }
+    else if (st === 2) actions += `<button class="btn btn-primary btn-sm" onclick="receiveOrder(${o.id})">确认收货</button>`;
+    else if (st === 3 && !(o.rating > 0)) actions += `<button class="btn btn-outline btn-sm" onclick="showReviewBox(${o.id})">评价</button>`;
+
+    let reviewHtml = '';
+    if (o.rating && o.rating > 0) {
+      reviewHtml = `<div class="review-area">⭐ ${'★'.repeat(o.rating)}${'☆'.repeat(5-o.rating)} <span style="color:#666;margin-left:8px;">${o.reviewContent||''}</span></div>`;
+    } else if (st >= 3) {
+      reviewHtml = `<div class="review-area" id="reviewArea-${o.id}" style="display:none;">
+        <div style="margin-bottom:6px;">评分：<span class="stars" id="stars-${o.id}">${[1,2,3,4,5].map(i=>`<span class="star empty" onclick="setStar(${o.id},${i},this)">☆</span>`).join('')}</span></div>
+        <textarea class="form-input textarea-field" id="revText-${o.id}" placeholder="评价内容（选填）" rows="2"></textarea>
+        <button class="btn btn-primary" style="margin-top:8px;" onclick="submitReview(${o.id})">提交评价</button>
+      </div>`;
+    }
+
+    return `<div class="order-card">
+      <div class="oc-header"><span class="oc-no">订单号：${o.orderNo||o.id}</span><span class="oc-status ${statusClass[st]||''}">${statusMap[st]||'未知'}</span></div>
+      <div class="oc-items">${itemsHtml}</div>
+      <div class="oc-footer">
+        <div class="oc-total">共${(o.items||[]).length}件 合计：<strong style="color:var(--primary);">¥${parseFloat(o.totalAmount||0).toFixed(2)}</strong></div>
+        <div class="oc-actions">${actions}</div>
+      </div>${reviewHtml}
+    </div>`;
+  }).join('');
+}
+
+// 操作
+window.doPay = async function(id, no) {
+  const uid = getUserId();
+  try {
+    no ? await orderApi.payByNo(no, uid) : await orderApi.pay(id, uid);
+    showSuccess('支付成功！'); setTimeout(()=>loadOrders(),800);
+  } catch(e){ showError(e.message); }
+};
+window.cancelOrder = async function(id) {
+  if(!confirm('确定取消该订单？'))return;
+  try{await orderApi.cancel(id,getUserId());showSuccess('已取消');setTimeout(()=>loadOrders(),500);}
+  catch(e){showError(e.message);}
+};
+window.receiveOrder = async function(id) {
+  try{await orderApi.receive(id,getUserId());showSuccess('已确认收货');setTimeout(()=>loadOrders(),500);}catch(e){showError(e.message);}
+};
+window.doShip = async function(id) {
+  if(!confirm('确认发货？发货后订单将变为"待收货"状态')) return;
+  try{await orderApi.ship(id);showSuccess('发货成功！订单已变为待收货状态');setTimeout(()=>loadOrders(),500);}catch(e){showError(e.message);}
+};
+window.showReviewBox = function(id){
+  const el=document.getElementById(`reviewArea-${id}`);if(el)el.style.display=el.style.display==='none'?'block':'none';
+};
+
+// 评价星星
+window.setStar = function(orderId,n,el) {
+  const container = document.getElementById(`stars-${orderId}`);
+  Array.from(container.children).forEach((s,i)=>{ s.className='star '+(i<n?'filled':'empty'); s.textContent=i<n?'★':'☆'; });
+};
+window.submitReview = async function(orderId) {
+  const starsEl = document.getElementById(`stars-${orderId}`);
+  const rating = starsEl ? Array.from(starsEl.querySelectorAll('.filled')).length : 0;
+  if(!rating){showError('请选择评分');return;}
+  const text = document.getElementById(`revText-${orderId}`)?.value.trim()||'';
+  try{
+    await orderApi.review(orderId,getUserId(),rating,text);
+    showSuccess('评价成功');setTimeout(()=>loadOrders(),500);
+  }catch(e){showError(e.message);}
+};
+</script>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><div class="footer-logo">26<span>度</span>校园</div><p>广州南方学院一站式校园生活服务平台<br>专注为师生提供便捷的餐饮、购物、资讯服务<br>联系电话：400-123-4567（工作日 9:00-18:00）<br><span class="footer-team"><strong>开发小组成员：</strong>陈钰添、叶宇成、侍衡、钟伟洪</span></p></div><div class="footer-links"><div><h4>快速导航</h4><ul><li><a href="product.html">🍱 点餐外卖</a></li><li><a href="market.html">🏪 校园集市</a></li><li><a href="video.html">🎬 校园视频</a></li><li><a href="map.html">🗺️ 校园地图</a></li></ul></div><div><h4>帮助中心</h4><ul><li><a href="#">关于我们</a></li><li><a href="#">用户协议</a></li><li><a href="#">隐私政策</a></li><li><a href="#">意见反馈</a></li></ul></div><div><h4>联系方式</h4><ul><li>📍 广州市从化区广州南方学院</li><li>📧 support@26du.com</li><li>⏰ 周一至周五 9:00-18:00</li></ul></div></div></div><div class="footer-bottom">&copy; 2026 26度校园服务平台 &middot; 广州南方学院项目实训作品 &middot; 保留所有权利</div></footer>
+</body>
+</html>

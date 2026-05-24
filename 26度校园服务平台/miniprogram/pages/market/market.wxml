@@ -1,0 +1,53 @@
+<view class="market-page">
+  <view class="header" style="padding-top: calc(30rpx + {{statusBarHeight}}px)">
+    <text class="title">校园集市</text>
+    <view class="post-btn" bindtap="goToPost">
+      <text class="post-icon">+</text>
+      <text class="post-text">发布</text>
+    </view>
+  </view>
+
+  <view class="tabs">
+    <view 
+      wx:for="{{tabs}}" 
+      wx:key="id" 
+      class="tab-item {{activeTab === item.id ? 'active' : ''}}"
+      bindtap="switchTab"
+      data-tab="{{item.id}}"
+    >
+      <text class="tab-icon">{{item.icon}}</text>
+      <text class="tab-name">{{item.name}}</text>
+    </view>
+  </view>
+
+  <scroll-view class="content" scroll-y>
+    <view class="post-list">
+      <view 
+        wx:for="{{posts}}" 
+        wx:key="id" 
+        class="post-card"
+        bindtap="goToDetail"
+        data-id="{{item.id}}"
+      >
+        <image class="post-image" src="{{item.imageUrl}}" mode="aspectFill" binderror="onImgError" data-index="{{index}}" />
+        <view class="post-info">
+          <text class="post-title">{{item.title}}</text>
+          <text class="post-content">{{item.content}}</text>
+          <view class="post-footer">
+            <text class="post-author">{{item.userName}}</text>
+            <view class="post-stats">
+              <text class="stat-item">👁 {{item.viewCount}}</text>
+              <text class="stat-item">❤️ {{item.likeCount}}</text>
+              <text class="stat-item">💬 {{item.commentCount}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="empty" wx:if="{{posts.length === 0}}">
+        <text class="empty-icon">📭</text>
+        <text class="empty-text">暂无相关信息</text>
+      </view>
+    </view>
+  </scroll-view>
+</view>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>26度校园 - 发布商品</title>
+  <link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+
+<header class="header">
+  <a class="logo" href="index.html">26度校园</a><nav><a href="index.html">首页</a><a href="product.html">点餐</a><a href="video.html">视频</a><a href="market.html">集市</a></nav>
+  <div class="header-right"><a href="cart.html" class="header-icon">🛒</a><span class="header-icon">🔔</span><div class="user-avatar-sm" id="headerAvatar" onclick="goProfile()">👤</div></div>
+</header>
+
+<div class="page-container">
+  <h1 class="page-title">🏪 发布商品</h1>
+  <div class="card"><form onsubmit="submitProduct(event)" style="max-width:600px;">
+    <div class="form-group"><label class="form-label">商品名称 *</label><input class="form-input" type="text" id="pName" placeholder="如：招牌奶茶" required></div>
+    <div class="form-group"><label class="form-label">分类 *</label><select class="form-input" id="pCategory" required><option value="">选择分类</option><option value="饮品">饮品</option><option value="美食">美食</option><option value="零食">零食</option><option value="日用品">日用品</option><option value="学习用品">学习用品</option><option value="其他">其他</option></select></div>
+    <div style="display:flex;gap:12px;">
+      <div class="form-group" style="flex:1;"><label class="form-label">售价 (¥) *</label><input class="form-input" type="number" step="0.01" min="0" id="pPrice" required placeholder="0.00"></div>
+      <div class="form-group" style="flex:1;"><label class="form-label">原价 (¥)</label><input class="form-input" type="number" step="0.01" min="0" id="pOriginalPrice" placeholder="原价"></div>
+    </div>
+    <div class="form-group"><label class="form-label">库存 *</label><input class="form-input" type="number" min="0" id="pStock" value="99" required></div>
+    <div class="form-group"><label class="form-label">描述</label><textarea class="form-input textarea-field" id="pDesc" rows="3" placeholder="商品描述..."></textarea></div>
+    <div class="form-group"><label class="form-label">商品图片 *</label>
+      <input type="file" accept="image/*" onchange="uploadImg(event)" required>
+      <img id="previewImg" src="" style="max-width:200px;margin-top:8px;border-radius:8px;display:none;">
+      <input type="hidden" id="pImage" value="">
+    </div>
+    <div style="display:flex;gap:12px;">
+      <div class="form-group" style="flex:1;"><label class="form-label">商家名称</label><input class="form-input" type="text" id="pMerchantName" placeholder="你的店铺名"></div>
+      <div class="form-group" style="flex:1;"><label class="form-label">商家ID</label><input class="form-input" type="number" id="pMerchantId" placeholder="自动获取"></div>
+    </div>
+    <div style="padding:8px 0;color:#f39c12;font-size:13px;">⚠️ 商品提交后将进入审核状态，管理员通过后才会显示在前台。</div>
+    <button type="submit" class="btn btn-primary btn-lg" style="min-width:160px;">提交发布</button>
+  </form></div>
+</div>
+
+<script type="module">
+import { productApi, uploadApi, getUserId, requireLogin, imgUrl as apiImgUrl } from './js/api.js';
+let uploadedImgUrl = '';
+
+document.addEventListener('DOMContentLoaded',()=>{
+  updateAvatar();
+  const uid=getUserId();
+  if(uid) document.getElementById('pMerchantId').value=uid;
+});
+function updateAvatar(){const a=localStorage.getItem('avatar'),el=document.getElementById('headerAvatar');if(a&&a!=='null')el.innerHTML=`<img src="${apiImgUrl(a)}" onerror="this.onerror=null;this.src='http://localhost:8080/api/h5img/banner/banner1.jpg'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;else el.innerHTML='<img src="http://localhost:8080/api/h5img/banner/banner1.jpg" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';}
+function goProfile(){location.href=getUserId()?'mine.html':'login.html';}window.goProfile=goProfile;
+
+window.uploadImg = async function(e){
+  const file=e.target.files[0]; if(!file)return;
+  try{ const url=await uploadApi(file); uploadedImgUrl=url; document.getElementById('pImage').value=url;
+    const imgEl=document.getElementById('previewImg'); imgEl.src=apiImgUrl(url); imgEl.style.display='block'; showSuccess('上传成功');
+  }catch(err){showError('上传失败');}
+};
+
+window.submitProduct = async function(e){
+  e.preventDefault(); const uid=getUserId(); if(!uid&&!requireLogin())return;
+  if(!uploadedImgUrl){showError('请先上传商品图片');return;}
+  const data={
+    name:document.getElementById('pName').value.trim(),
+    categoryName:document.getElementById('pCategory').value,
+    price:parseFloat(document.getElementById('pPrice').value)||0,
+    originalPrice:parseFloat(document.getElementById('pOriginalPrice').value)||null,
+    stock:parseInt(document.getElementById('pStock').value)||0,
+    description:document.getElementById('pDesc').value.trim(),
+    image:uploadedImgUrl,
+    merchantName:document.getElementById('pMerchantName').value.trim()||'未命名商家',
+    merchantId:parseInt(document.getElementById('pMerchantId').value)||uid,
+    status:'pending'
+  };
+  if(!data.name||!data.price||!data.categoryName){showError('请填写必填项');return;}
+  const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='提交中...';
+  try{
+    await productApi.create(data);
+    showSuccess('提交成功！等待审核'); setTimeout(()=>location.href='product.html',1200);
+  }catch(err){showError(err.message);btn.disabled=false;btn.textContent='提交发布';}
+};
+</script>
+</body>
+</html>

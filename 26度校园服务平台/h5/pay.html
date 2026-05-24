@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>26度校园 - 订单支付</title>
+  <link rel="stylesheet" href="css/common.css">
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; background:linear-gradient(135deg,#667eea 0%,#764ba2 50%,#E74C3C 100%); }
+    .pay-box { background:#fff; border-radius:var(--radius-lg); padding:40px; width:440px; text-align:center; box-shadow:var(--shadow-md); }
+    .pay-icon { font-size:56px; margin-bottom:16px; }
+    .pay-title { font-size:22px; font-weight:800; margin-bottom:8px; }
+    .pay-amount { font-size:36px; color:var(--primary); font-weight:900; margin:20px 0; }
+    .pay-info { text-align:left; background:#f9f9f9; padding:16px; border-radius:10px; margin:20px 0; font-size:14px; line-height:2; color:#555; }
+    .pay-methods { text-align:left; margin-bottom:24px; }
+    .pm-item { display:flex; align-items:center; gap:10px; padding:12px 16px; border:2px solid var(--border-color); border-radius:10px; margin-bottom:10px; cursor:pointer; transition:border-color .2s; }
+    .pm-item.selected { border-color:var(--primary); background:var(--primary-light); }
+    .pm-radio { width:20px; height:20px; border-radius:50%; border:2px solid #ccc; position:relative; flex-shrink:0; }
+    .pm-item.selected .pm-radio { border-color:var(--primary); }
+    .pm-item.selected .pm-radio::after { content:''; position:absolute; top:50%;left:50%;transform:translate(-50%,-50%);width:10px;height:10px;background:var(--primary);border-radius:50%; }
+  </style>
+</head>
+<body>
+<div class="pay-box">
+  <div class="pay-icon">💳</div>
+  <div class="pay-title">确认支付</div>
+  <div class="pay-amount">¥<span id="amount">0.00</span></div>
+  <div class="pay-info" id="orderInfo"></div>
+  <div class="pay-methods">
+    <div class="pm-item selected" onclick="selectMethod(this,'wechat')">
+      <div class="pm-radio"></div><span style="font-size:22px;">💚</span><strong>微信支付</strong> - 推荐使用
+    </div>
+    <div class="pm-item" onclick="selectMethod(this,'alipay')">
+      <div class="pm-radio"></div><span style="font-size:22px;">💙</span><strong>支付宝</strong>
+    </div>
+  </div>
+  <button class="btn btn-primary btn-lg btn-block" id="payBtn" style="font-size:18px;padding:15px;" onclick="confirmPay()">确认付款</button>
+  <br><a href="order-list.html" class="btn btn-ghost">返回订单列表</a>
+</div>
+
+<script type="module">
+import { orderApi, getUserId } from './js/api.js';
+
+const params = new URLSearchParams(location.search);
+const orderNo = params.get('orderNo') || '';
+const orderId = parseInt(params.get('id')) || 0;
+let selectedMethod = 'wechat';
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const uid = getUserId();
+  if (!uid) { location.href = 'login.html'; return; }
+
+  // 加载订单详情，显示金额
+  try {
+    let order;
+    if (orderId) {
+      order = await orderApi.detail(orderId, uid);
+    } else if (orderNo) {
+      // 如果没有 orderId，先通过列表查找
+      const orders = await orderApi.list(uid) || [];
+      order = orders.find(o => o.orderNo === orderNo) || null;
+    }
+
+    if (order) {
+      const amount = parseFloat(order.totalAmount) || 0;
+      document.getElementById('amount').textContent = amount.toFixed(2);
+
+      // 显示商品信息
+      const items = (order.items || []).map(it => {
+        const unitPrice = parseFloat(it.price||0);
+        const qty = it.quantity||1;
+        const itemTotal = parseFloat(it.total||0) || (unitPrice * qty);
+        return `<div>${it.productName || it.name || '未知'} x${qty} (¥${unitPrice.toFixed(2)}/件) = <strong>¥${itemTotal.toFixed(2)}</strong></div>`;
+      }).join('');
+      document.getElementById('orderInfo').innerHTML =
+        `<div>订单号：${order.orderNo || order.id}</div>` +
+        (items ? `<div>商品：</div>${items}` : '') +
+        `<div style="margin-top:6px;font-weight:700;color:var(--primary);">应付金额：<span style="font-size:18px;">¥${amount.toFixed(2)}</span></div>`;
+    } else {
+      document.getElementById('amount').textContent = '获取失败';
+      document.getElementById('orderInfo').innerHTML = '<div style="color:red;">无法找到订单信息</div>';
+    }
+  } catch(err) {
+    console.error('加载订单信息失败:', err);
+    document.getElementById('amount').textContent = '错误';
+    document.getElementById('orderInfo').innerHTML = '<div style="color:red;">加载订单信息失败</div>';
+  }
+});
+
+window.selectMethod = function(el, m){
+  selectedMethod=m;
+  document.querySelectorAll('.pm-item').forEach(i=>i.classList.remove('selected'));
+  el.classList.add('selected');
+};
+
+window.confirmPay = async function(){
+  const uid=getUserId(); if(!uid){ location.href='login.html'; return; }
+  const btn=document.getElementById('payBtn'); btn.disabled=true; btn.textContent='处理中...';
+  try{
+    if(orderNo) await orderApi.payByNo(orderNo,uid);
+    else if(orderId) await orderApi.pay(orderId,uid);
+    showSuccess('支付成功！');
+    setTimeout(()=>location.href='order-list.html',1500);
+  } catch(err){ showError(err.message||'支付失败'); btn.disabled=false; btn.textContent='确认付款'; }
+};
+</script>
+</body>
+</html>

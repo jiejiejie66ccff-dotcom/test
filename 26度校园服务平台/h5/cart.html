@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>26度校园 - 购物车</title>
+  <link rel="stylesheet" href="css/common.css">
+  <style>
+    .cart-table { width:100%; border-collapse:collapse; }
+    .cart-table th { text-align:left; padding:12px 14px; background:#fafafa; font-size:13px; color:var(--text-medium); font-weight:600; }
+    .cart-table td { padding:16px 14px; border-bottom:1px solid var(--border-color); vertical-align:middle; }
+    .cart-product { display:flex; align-items:center; gap:14px; }
+    .cart-prod-img { width:64px; height:64px; border-radius:8px; object-fit:cover; background:#f0f0f0; flex-shrink:0; }
+    .cart-prod-info h4 { font-size:14px; font-weight:600; margin-bottom:4px; }
+    .cart-prod-info p { font-size:12.5px; color:var(--text-light); }
+    .cart-qty-control { display:inline-flex; align-items:center; gap:0; }
+    .cart-qty-btn { width:32px; height:32px; border:1px solid var(--border-color); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px; background:#fff; transition:all .2s; user-select:none; }
+    .cart-qty-btn:first-child { border-radius:6px 0 0 6px; }
+    .cart-qty-btn:last-child { border-radius:0 6px 6px 0; }
+    .cart-qty-btn:hover { border-color:var(--primary); color:var(--primary); }
+    .cart-qty-val { width:44px; height:32px; text-align:center; border-top:1px solid var(--border-color); border-bottom:1px solid var(--border-color); line-height:32px; font-size:14px; font-weight:600; }
+    .cart-price-cell { color:var(--primary); font-weight:800; font-size:16px; }
+    .delete-action { color:var(--text-light); cursor:pointer; font-size:13px; transition:color .2s; }
+    .delete-action:hover { color:var(--primary); }
+    .cart-footer {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:20px 0; margin-top:16px; border-top:2px solid #eee;
+    }
+    .cart-total { font-size:18px; }
+    .cart-total strong { color:var(--primary); font-size:24px; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <a class="logo" href="index.html">26度校园</a>
+  <nav><a href="index.html">首页</a><a href="product.html">点餐</a><a href="video.html">视频</a><a href="market.html">集市</a></nav>
+  <div class="header-right">
+    <a href="cart.html" class="header-icon" style="color:var(--primary);">🛒</a>
+    <span class="header-icon">🔔</span>
+    <div class="user-avatar-sm" id="headerAvatar" onclick="goProfile()">👤</div>
+  </div>
+</header>
+
+<div class="page-container">
+  <h1 class="page-title">🛒 购物车</h1>
+  <div class="card" id="cartCard">
+    <table class="cart-table" id="cartTable">
+      <thead>
+        <tr><th width="45%">商品信息</th><th width="15%">单价</th><th width="18%">数量</th><th width="14%">小计</th><th width="8%">操作</th></tr>
+      </thead>
+      <tbody id="cartBody"></tbody>
+    </table>
+    <div class="empty-state" id="emptyCart" style="display:none;">
+      <div class="empty-icon">🛒</div><div class="empty-text">购物车是空的</div>
+      <br><a href="product.html" class="btn btn-primary">去逛逛</a>
+    </div>
+    <div class="cart-footer" id="cartFooter">
+      <div class="cart-total">合计：<strong>¥<span id="totalPrice">0.00</span></strong></div>
+      <button class="btn btn-primary btn-lg" onclick="checkout()" style="min-width:160px;">去结算</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { cartApi, getUserId, requireLogin, formatPrice, imgUrl } from './js/api.js';
+
+document.addEventListener('DOMContentLoaded', async () => {
+  updateAvatar();
+  if (!getUserId() && !requireLogin()) return;
+  await loadCart();
+});
+function updateAvatar(){const a=localStorage.getItem('avatar'),el=document.getElementById('headerAvatar');if(a&&a!=='null')el.innerHTML=`<img src="${imgUrl(a)}" onerror="this.onerror=null;this.src='http://localhost:8080/api/h5img/banner/banner1.jpg'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;else el.innerHTML='<img src="http://localhost:8080/api/h5img/banner/banner1.jpg" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';}
+function goProfile(){location.href=getUserId()?'mine.html':'login.html';}
+window.goProfile=goProfile;
+
+let cartData = [];
+
+async function loadCart() {
+  const uid = getUserId();
+  try {
+    cartData = await cartApi.list(uid) || [];
+    renderCart();
+  } catch(e) {
+    showError('加载失败'); console.error(e);
+  }
+}
+
+function renderCart() {
+  const tbody = document.getElementById('cartBody');
+  const emptyEl = document.getElementById('emptyCart');
+  const footerEl = document.getElementById('cartFooter');
+
+  if (!cartData.length) {
+    tbody.innerHTML = ''; emptyEl.style.display = 'block'; footerEl.style.display = 'none';
+    return;
+  }
+  emptyEl.style.display = 'none'; footerEl.style.display = 'flex';
+
+  tbody.innerHTML = cartData.map(item => `
+    <tr>
+      <td>
+        <div class="cart-product">
+          <img class="cart-prod-img" src="${imgUrl(item.productImage||item.image||'')}" onerror="this.style.visibility='hidden'">
+          <div class="cart-prod-info">
+            <h4>${item.productName||'未知商品'}</h4>
+            <p>ID: ${item.productId||item.id}</p>
+          </div>
+        </div>
+      </td>
+      <td class="cart-price-cell">¥${formatPrice(item.price)}</td>
+      <td>
+        <div class="cart-qty-control">
+          <div class="cart-qty-btn" onclick="updateQty(${item.id}, ${Math.max(1,(item.quantity||1)-1)})">−</div>
+          <div class="cart-qty-val">${item.quantity||1}</div>
+          <div class="cart-qty-btn" onclick="updateQty(${item.id}, ${(item.quantity||1)+1})">+</div>
+        </div>
+      </td>
+      <td class="cart-price-cell">¥${formatPrice((item.price||0)*(item.quantity||1))}</td>
+      <td><span class="delete-action" onclick="removeItem(${item.id})">删除</span></td>
+    </tr>
+  `).join('');
+
+  const total = cartData.reduce((sum, item) => sum + (item.price||0)*(item.quantity||1), 0);
+  document.getElementById('totalPrice').textContent = formatPrice(total);
+}
+
+window.updateQty = async function(cartId, qty) {
+  if (qty < 1) return;
+  const uid = getUserId();
+  try {
+    await cartApi.updateQuantity(cartId, uid, qty);
+    await loadCart();
+  } catch(e) { showError(e.message); }
+};
+
+window.removeItem = async function(cartId) {
+  if (!confirm('确定要移除该商品吗？')) return;
+  const uid = getUserId();
+  try {
+    await cartApi.remove(cartId, uid);
+    showSuccess('已移除'); await loadCart();
+  } catch(e) { showError(e.message); }
+};
+
+window.checkout = function() {
+  if (!cartData.length) { showError('购物车为空'); return; }
+  location.href = 'order.html?from=cart';
+};
+</script>
+</body>
+</html>

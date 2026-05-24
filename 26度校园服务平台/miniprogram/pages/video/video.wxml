@@ -1,0 +1,72 @@
+<view class="video-page">
+  <swiper class="video-swiper" vertical="true" circular="false" bindchange="onSwiperChange">
+    <swiper-item wx:for="{{videos}}" wx:key="id">
+      <view class="video-container">
+        <video 
+          wx:if="{{currentIndex === index}}"
+          id="video-{{index}}"
+          class="video-player" 
+          src="{{item.videoUrl}}" 
+          poster="{{item.coverUrl}}"
+          controls="{{false}}"
+          loop
+          object-fit="cover"
+          show-fullscreen-btn="{{false}}"
+          show-play-btn="{{false}}"
+          show-center-play-btn="{{false}}"
+          bindended="onVideoEnded"
+          catchtap="togglePlay"
+          data-index="{{index}}"
+        />
+
+        <view class="video-overlay" wx:if="{{currentIndex === index && playingIndex !== index}}" catchtap="playVideo" data-index="{{index}}">
+          <view class="center-play-btn">
+            <text class="play-icon">▶</text>
+          </view>
+        </view>
+
+          <!-- 商品推荐区域 -->
+          <view class="product-card" wx:if="{{item.product}}" bindtap="goToProduct" data-id="{{item.product.id || item.product.productId}}">
+            <image class="product-image" src="{{item.product.image}}" mode="aspectFill" binderror="onProductImgError" data-index="{{index}}" />
+            <view class="product-info">
+              <text class="product-name">{{item.product.name}}</text>
+              <text class="product-price">¥{{item.product.price}}</text>
+            </view>
+            <view class="add-cart-btn">
+              <text class="add-icon">+</text>
+            </view>
+          </view>
+
+          <view class="video-info">
+            <text class="video-title">{{item.title}}</text>
+            <text class="video-desc">{{item.description}}</text>
+          </view>
+
+          <view class="video-actions">
+            <view class="action-item" bindtap="toggleLike" data-id="{{item.id}}" data-index="{{index}}">
+              <view class="action-icon-wrapper like-icon {{item.liked ? 'liked' : ''}}">
+                <text class="action-icon">{{item.liked ? '♥' : '♡'}}</text>
+              </view>
+              <text class="action-text">{{item.likes}}</text>
+            </view>
+            <view class="action-item" bindtap="showComments" data-id="{{item.id}}">
+              <view class="action-icon-wrapper comment-icon">
+                <text class="action-icon">💬</text>
+              </view>
+              <text class="action-text">{{item.comments}}</text>
+            </view>
+            <view class="action-item" bindtap="shareVideo" data-id="{{item.id}}">
+              <view class="action-icon-wrapper share-icon">
+                <text class="action-icon">↗</text>
+              </view>
+              <text class="action-text">{{item.shares}}</text>
+            </view>
+          </view>
+
+        <view class="exit-btn" bindtap="goBack">
+          <text class="exit-icon">✕</text>
+        </view>
+      </view>
+    </swiper-item>
+  </swiper>
+</view>

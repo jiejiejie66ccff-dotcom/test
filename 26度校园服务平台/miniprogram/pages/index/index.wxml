@@ -1,0 +1,172 @@
+<view class="container">
+  <!-- 顶部栏 -->
+  <view class="top-bar" style="padding-top: {{statusBarHeight}}px">
+    <text class="platform-name">26度校园服务平台</text>
+    <view class="search-wrapper">
+      <input
+        class="search-input"
+        placeholder="搜索商品、帖子"
+        value="{{keyword}}"
+        bindinput="onInputChange"
+        bindconfirm="onSearch"
+        confirm-type="search"
+      />
+      <view class="search-icon" bindtap="onSearch">🔍</view>
+    </view>
+    <view wx:if="{{isSearching}}" class="search-cancel" bindtap="clearSearch">取消</view>
+  </view>
+
+  <!-- 搜索结果 -->
+  <view wx:if="{{isSearching}}" class="search-results" style="margin-top: calc(160rpx + {{statusBarHeight}}px); padding: 20rpx;">
+    <view wx:if="{{searchProducts.length === 0 && searchPosts.length === 0}}" class="no-result">
+      <text>未找到与 "{{keyword}}" 相关的内容</text>
+    </view>
+
+    <view wx:if="{{searchProducts.length > 0}}">
+      <view class="section-title">
+        <text class="title-text">🔍 相关商品</text>
+      </view>
+      <view class="new-product-grid">
+        <view class="new-product-item" wx:for="{{searchProducts}}" wx:key="id" bindtap="goToProduct" data-id="{{item.id}}">
+          <image class="new-product-image" src="{{item.image}}" mode="aspectFill" />
+          <view class="new-product-info">
+            <text class="new-product-name">{{item.name}}</text>
+            <text class="new-product-desc">{{item.description}}</text>
+            <view class="new-product-bottom">
+              <text class="price">¥{{item.price}}</text>
+              <text class="sales">已售 {{item.sales || 0}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{searchPosts.length > 0}}">
+      <view class="section-title">
+        <text class="title-text">🔍 相关帖子</text>
+      </view>
+      <view class="post-list">
+        <view class="post-item" wx:for="{{searchPosts}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
+          <view class="post-header">
+            <view class="post-avatar">{{item.userName ? item.userName.charAt(0) : '?'}}</view>
+            <view class="post-user-info">
+              <text class="post-username">{{item.userName || '匿名用户'}}</text>
+              <text class="post-time">{{formatTime(item.createdAt)}}</text>
+            </view>
+            <view class="post-category">{{item.categoryName}}</view>
+          </view>
+          <text class="post-title">{{item.title}}</text>
+          <text class="post-content">{{item.content}}</text>
+          <image wx:if="{{item.imageUrl}}" class="post-image" src="{{item.imageUrl}}" mode="widthFix" />
+          <view class="post-meta">
+            <text class="meta-item">👁️ {{item.viewCount || 0}}</text>
+            <text class="meta-item">❤️ {{item.likeCount || 0}}</text>
+            <text class="meta-item">💬 {{item.commentCount || 0}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 默认内容 -->
+  <view wx:if="{{!isSearching}}">
+  <!-- 短视频入口 -->
+  <view class="video-section" style="margin-top: calc(160rpx + {{statusBarHeight}}px)">
+    <swiper class="video-swiper" autoplay circular interval="4000" duration="500" indicator-dots indicator-color="rgba(255,255,255,0.5)" indicator-active-color="#ff4757">
+      <swiper-item wx:for="{{videoList}}" wx:key="id" bindtap="goToVideo" data-id="{{item.id}}">
+        <view class="video-card">
+          <image class="video-cover" src="{{item.coverUrl}}" mode="aspectFill" />
+          <view class="video-overlay">
+            <view class="play-btn">
+              <text class="play-icon">▶</text>
+            </view>
+            <view class="video-info">
+              <text class="video-title">{{item.title}}</text>
+              <view class="video-stats">
+                <text class="stat-item">❤ {{item.likes}}</text>
+                <text class="stat-item">💬 {{item.comments}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </swiper-item>
+    </swiper>
+    <view class="video-tag">
+      <text>🎬 短视频探店</text>
+    </view>
+  </view>
+
+  <!-- 校园动态 -->
+  <view class="section-title">
+    <text class="title-text">📢 校园动态</text>
+    <text class="more" bindtap="goToList">查看更多 →</text>
+  </view>
+  
+  <view class="post-list">
+    <swiper class="post-swiper" autoplay circular interval="4000" duration="500" indicator-dots indicator-color="rgba(0,0,0,0.15)" indicator-active-color="#ff4757">
+      <swiper-item wx:for="{{posts}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
+        <view class="post-item">
+          <view class="post-header">
+            <view class="post-avatar">{{item.userName ? item.userName.charAt(0) : '?'}}</view>
+            <view class="post-user-info">
+              <text class="post-username">{{item.userName || '匿名用户'}}</text>
+              <text class="post-time">{{formatTime(item.createdAt)}}</text>
+            </view>
+            <view class="post-category">{{item.categoryName}}</view>
+          </view>
+          <text class="post-title">{{item.title}}</text>
+          <text class="post-content">{{item.content}}</text>
+          <image wx:if="{{item.imageUrl}}" class="post-image" src="{{item.imageUrl}}" mode="widthFix" />
+          <view class="post-meta">
+            <text class="meta-item">👁️ {{item.viewCount || 0}}</text>
+            <text class="meta-item">❤️ {{item.likeCount || 0}}</text>
+            <text class="meta-item">💬 {{item.commentCount || 0}}</text>
+          </view>
+        </view>
+      </swiper-item>
+    </swiper>
+  </view>
+
+  <!-- 热门商品 -->
+  <view class="section-title">
+    <text class="title-text">🔥 热门商品</text>
+    <text class="more" bindtap="goToCategory">查看更多 →</text>
+  </view>
+  
+  <scroll-view scroll-x class="product-scroll">
+    <view class="product-list">
+      <view class="product-item" wx:for="{{hotProducts}}" wx:key="id" bindtap="goToProduct" data-id="{{item.id}}">
+        <image class="product-image" src="{{item.image}}" mode="aspectFill" />
+        <view class="product-info">
+          <text class="product-name">{{item.name}}</text>
+          <view class="product-price">
+            <text class="price">¥{{item.price}}</text>
+            <text class="price-original" wx:if="{{item.originalPrice}}">¥{{item.originalPrice}}</text>
+          </view>
+          <text class="product-sales">已售 {{item.sales || 0}}</text>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 新品上架 -->
+  <view class="section-title">
+    <text class="title-text">✨ 新品上架</text>
+  </view>
+  
+  <view class="new-product-grid">
+    <view class="new-product-item" wx:for="{{newProducts}}" wx:key="id" bindtap="goToProduct" data-id="{{item.id}}">
+      <image class="new-product-image" src="{{item.image}}" mode="aspectFill" />
+      <view class="new-product-info">
+        <text class="new-product-name">{{item.name}}</text>
+        <text class="new-product-desc">{{item.description}}</text>
+        <view class="new-product-bottom">
+          <text class="price">¥{{item.price}}</text>
+          <text class="sales">已售 {{item.sales || 0}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+  
+  </view>
+</view>

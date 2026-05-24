@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>26度校园 - 校园地图</title>
+  <link rel="stylesheet" href="css/common.css">
+  <style>
+    .map-wrap { width:100%; height:600px; border-radius:var(--radius-md); overflow:hidden; background:#e0e0e0; position:relative; }
+    #mapContainer { width:100%; height:100%; }
+    .search-overlay { position:absolute; top:16px; left:16px; right:16px; z-index:10; display:flex; gap:8px; }
+    .search-overlay input { flex:1; padding:10px 18px; border-radius:24px; border:none; box-shadow:var(--shadow-md); font-size:14.5px; outline:none; }
+    .poi-list { max-height:400px; overflow-y:auto; position:absolute; top:60px; left:16px; right:16px; background:#fff; border-radius:12px; box-shadow:var(--shadow-md); z-index:10; display:none; }
+    .poi-list.show { display:block; }
+    .poi-item { padding:14px 18px; cursor:pointer; border-bottom:1px solid #f0f0f0; transition:bg .15s; }
+    .poi-item:hover { background:#fafafa; }
+    .poi-name { font-size:15px; font-weight:600; margin-bottom:3px; }
+    .poi-addr { font-size:12.5px; color:#999; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <a class="logo" href="index.html">26度校园</a><nav><a href="index.html">首页</a><a href="product.html">点餐</a><a href="video.html">视频</a><a href="market.html">集市</a></nav>
+  <div class="header-right"><a href="cart.html" class="header-icon">🛒</a><span class="header-icon">🔔</span><div class="user-avatar-sm" id="headerAvatar" onclick="goProfile()">👤</div></div>
+</header>
+
+<div class="page-container">
+  <h1 class="page-title">🗺️ 校园地图</h1>
+  <div class="card map-wrap">
+    <div id="mapContainer"></div>
+    <div class="search-overlay">
+      <input type="text" id="mapSearch" placeholder="搜索地点：食堂、教学楼、宿舍..." oninput="debounceSearch()">
+      <button class="btn btn-primary" onclick="doMapSearch()">搜索</button>
+    </div>
+    <div class="poi-list" id="poiList"></div>
+  </div>
+</div>
+
+<script src="https://map.qq.com/api/gljs?v=1.exp&key=2UYBZ-O3PWH-JKWDI-WJLEQ-HDAFE-7QB3S"></script>
+<script type="module">
+import { getUserId, imgUrl } from './js/api.js';
+
+document.addEventListener('DOMContentLoaded', ()=>{ updateAvatar(); initMap(); });
+function updateAvatar(){const a=localStorage.getItem('avatar'),el=document.getElementById('headerAvatar');if(a&&a!=='null')el.innerHTML=`<img src="${imgUrl(a)}" onerror="this.onerror=null;this.src='http://localhost:8080/api/h5img/banner/banner1.jpg'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;else el.innerHTML='<img src="http://localhost:8080/api/h5img/banner/banner1.jpg" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';}
+function goProfile(){location.href=getUserId()?'mine.html':'login.html';}window.goProfile=goProfile;
+
+let map, searchService;
+function initMap(){
+  try{
+    if(typeof TMap==='undefined'){ document.getElementById('mapContainer').innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#999;font-size:16px;">🗺️ 腾讯地图加载失败，请检查 API Key<br><small style="margin-top:8px;display:block;">（小程序端使用 wx.chooseLocation）</small></div>'; return; }
+    map = new TMap.Map('mapContainer', { center:new TMap.LatLng(23.632583,113.679262), zoom:17 });
+    new TMap.MultiMarker({ map, geometries:[{id:'canteen',position:new TMap.LatLng(23.6330,113.6795),styleId:'myStyle'}],
+      styles:{ myStyle:{width:28,height:38,anchor:{x:14,y:38},src:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 38"><path fill="%23E74C3C" d="M14,0C6.27,0,0,6.27,0,14c0,7.73,14,24,14,24s14-16.27,14-24C28,6.27,21.73,0,14,0z"/><circle fill="%23fff" cx="14" cy="13" r="6"/></svg>'}}});
+    searchService = new TMap.service.Search({ pageSize:10 });
+  }catch(e){
+    console.log('Map init failed:', e);
+    document.getElementById('mapContainer').innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#999;font-size:16px;">🗺️ 地图加载失败<br><small style="margin-top:8px;display:block;">请配置腾讯地图API Key 或在小程序中使用原生地图</small></div>';
+  }
+}
+
+let timer;
+window.debounceSearch = function(){ clearTimeout(timer); timer=setTimeout(doMapSearch,400); };
+window.doMapSearch = async function(){
+  const kw=document.getElementById('mapSearch').value.trim();
+  if(!kw)return;
+  try {
+    if(searchService) {
+      const res = await searchService.searchRegion({ keyword:kw, bounds:map.getBounds(), pageIndex:1 });
+      renderPOI(res.data||[]);
+    } else { fallbackPOISearch(kw); }
+  } catch(e) { fallbackPOISearch(kw); }
+};
+
+async function fallbackPOISearch(kw) {
+  try {
+    const res = await fetch(`https://apis.map.qq.com/ws/place/v1/search?keyword=${encodeURIComponent(kw)}&key=2UYBZ-O3PWH-JKWDI-WJLEQ-HDAFE-7QB3S&page_size=10`);
+    const d = await res.json();
+    renderPOI(d.data||[]);
+  } catch(e) { console.error(e); }
+}
+
+function renderPOI(items) {
+  const el = document.getElementById('poiList');
+  if(!items.length){ el.classList.remove('show'); return; }
+  el.innerHTML = items.map(p=>`<div class="poi-item" onclick="selectPOI(${p.location?.lat||23.63},${p.location?.lng||113.68})"><div class="poi-name">${p.title}</div><div class="poi-addr">${p.address||'未知地址'} ${p._distance?`· ${(p._distance/1000).toFixed(1)}km`:''}</div></div>`).join('');
+  el.classList.add('show');
+}
+window.selectPOI = function(lat,lng){ if(map){ map.setCenter(new TMap.LatLng(lat,lng)); } document.getElementById('poiList').classList.remove('show'); };
+
+document.getElementById('mapContainer').addEventListener('click',()=>{ document.getElementById('poiList').classList.remove('show'); });
+</script>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><div class="footer-logo">26<span>度</span>校园</div><p>广州南方学院一站式校园生活服务平台<br>专注为师生提供便捷的餐饮、购物、资讯服务<br>联系电话：400-123-4567（工作日 9:00-18:00）<br><span class="footer-team"><strong>开发小组成员：</strong>陈钰添、叶宇成、侍衡、钟伟洪</span></p></div><div class="footer-links"><div><h4>快速导航</h4><ul><li><a href="product.html">🍱 点餐外卖</a></li><li><a href="market.html">🏪 校园集市</a></li><li><a href="video.html">🎬 校园视频</a></li><li><a href="map.html">🗺️ 校园地图</a></li></ul></div><div><h4>帮助中心</h4><ul><li><a href="#">关于我们</a></li><li><a href="#">用户协议</a></li><li><a href="#">隐私政策</a></li><li><a href="#">意见反馈</a></li></ul></div><div><h4>联系方式</h4><ul><li>📍 广州市从化区广州南方学院</li><li>📧 support@26du.com</li><li>⏰ 周一至周五 9:00-18:00</li></ul></div></div></div><div class="footer-bottom">&copy; 2026 26度校园服务平台 &middot; 广州南方学院项目实训作品 &middot; 保留所有权利</div></footer>
+</body>
+</html>

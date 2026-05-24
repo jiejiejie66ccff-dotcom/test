@@ -1,0 +1,15 @@
+<view class="tab-bar">
+  <view 
+    wx:for="{{list}}" 
+    wx:key="index" 
+    class="tab-bar-item"
+    data-path="{{item.pagePath}}"
+    bindtap="switchTab"
+  >
+    <view class="icon-wrapper">
+      <text class="iconfont" style="font-size: 24px;">{{item.icon}}</text>
+    </view>
+    <text class="tab-bar-text" style="{{currentIndex === index ? 'color: #ff4757' : 'color: #999999'}}">{{item.text}}</text>
+    <view wx:if="{{item.badge && item.badge > 0}}" class="badge">{{item.badge > 99 ? '99+' : item.badge}}</view>
+  </view>
+</view>

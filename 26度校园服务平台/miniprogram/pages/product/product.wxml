@@ -1,0 +1,76 @@
+<view class="product-page">
+  <!-- 顶部返回栏 -->
+  <view class="product-navbar" style="padding-top: {{statusBarHeight}}px">
+    <view class="navbar-left" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <text class="navbar-title">商品详情</text>
+    <view class="navbar-right"></view>
+  </view>
+
+  <scroll-view scroll-y class="product-scroll" style="margin-top: calc(88rpx + {{statusBarHeight}}px)">
+    <view class="product-images">
+    <image class="product-main-image" src="{{product.image}}" mode="aspectFill" binderror="onImageError" />
+  </view>
+
+  <view class="product-info">
+    <view class="price-section">
+      <text class="current-price">¥{{product.price}}</text>
+      <text class="original-price" wx:if="{{product.originalPrice}}">¥{{product.originalPrice}}</text>
+      <view class="sales-tag">
+        <text>已售 {{product.sales}}</text>
+      </view>
+    </view>
+
+    <text class="product-name">{{product.name}}</text>
+    
+    <text class="product-description">{{product.description}}</text>
+
+    <view class="product-detail">
+      <view class="detail-row">
+        <text class="detail-label">分类</text>
+        <text class="detail-value">{{product.categoryName}}</text>
+      </view>
+      <view class="detail-row">
+        <text class="detail-label">库存</text>
+        <text class="detail-value">{{product.stock}} 件</text>
+      </view>
+    </view>
+
+    <view class="product-actions">
+      <view class="action-item" bindtap="goHome">
+        <text class="action-icon">🏠</text>
+        <text class="action-text">首页</text>
+      </view>
+      <view class="action-item" bindtap="goCart">
+        <text class="action-icon">🛒</text>
+        <text class="action-text">购物车</text>
+        <view class="cart-badge" wx:if="{{cartCount > 0}}">{{cartCount}}</view>
+      </view>
+      <view class="action-item" bindtap="toggleCollect">
+        <text class="action-icon {{isCollected ? 'collected' : ''}}">{{isCollected ? '⭐' : '☆'}}</text>
+        <text class="action-text">{{isCollected ? '已收藏' : '收藏'}}</text>
+      </view>
+    </view>
+  </view>
+</scroll-view>
+
+<view class="product-footer">
+  <view class="footer-left">
+    <view class="quantity-control">
+      <view class="qty-btn" bindtap="decreaseQty">-</view>
+      <text class="qty-value">{{quantity}}</text>
+      <view class="qty-btn" bindtap="increaseQty">+</view>
+    </view>
+  </view>
+  <view class="footer-right">
+    <view class="add-cart-btn" bindtap="addToCart">
+      <text>加入购物车</text>
+    </view>
+    <view class="buy-now-btn" bindtap="buyNow">
+      <text>立即购买</text>
+    </view>
+  </view>
+</view>
+
+</view>

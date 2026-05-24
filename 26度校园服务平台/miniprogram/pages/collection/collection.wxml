@@ -1,0 +1,102 @@
+<view class="collection-page">
+  <view class="custom-navbar">
+    <view class="navbar-left" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <text class="navbar-title">我的收藏</text>
+    <view class="navbar-right"></view>
+  </view>
+
+  <view class="collection-content">
+    <!-- Tab 切换 -->
+    <view class="tab-bar">
+      <view 
+        wx:for="{{tabs}}" 
+        wx:key="id" 
+        class="tab-item {{activeTab === item.id ? 'active' : ''}}"
+        bindtap="switchTab"
+        data-tab="{{item.id}}"
+      >
+        <text class="tab-text">{{item.name}}</text>
+        <view class="tab-line" wx:if="{{activeTab === item.id}}"></view>
+      </view>
+    </view>
+
+    <!-- 帖子收藏 -->
+    <view wx:if="{{activeTab === 'post'}}">
+      <view class="collection-empty" wx:if="{{postCollections.length === 0}}">
+        <text class="empty-icon">❤️</text>
+        <text class="empty-text">暂无帖子收藏</text>
+      </view>
+
+      <view class="collection-list" wx:else>
+        <view class="collection-item" wx:for="{{postCollections}}" wx:key="id">
+          <view class="item-main" bindtap="goToDetail" data-id="{{item.id}}">
+            <image class="item-image" src="{{item.imageUrl}}" mode="aspectFill" />
+            <view class="item-info">
+              <text class="item-title">{{item.title}}</text>
+              <text class="item-content">{{item.content}}</text>
+              <view class="item-meta">
+                <text class="meta-text">{{item.userName}}</text>
+                <text class="meta-text">❤️ {{item.likeCount || 0}}</text>
+              </view>
+            </view>
+          </view>
+          <view class="item-remove" bindtap="removePostCollection" data-id="{{item.id}}">
+            <text>取消收藏</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 视频收藏 -->
+    <view wx:if="{{activeTab === 'video'}}">
+      <view class="collection-empty" wx:if="{{videoCollections.length === 0}}">
+        <text class="empty-icon">🎬</text>
+        <text class="empty-text">暂无视频收藏</text>
+      </view>
+
+      <view class="collection-list" wx:else>
+        <view class="collection-item" wx:for="{{videoCollections}}" wx:key="id">
+          <view class="item-main" bindtap="goToVideo" data-id="{{item.id}}">
+            <image class="item-image" src="{{item.coverUrl}}" mode="aspectFill" />
+            <view class="item-info">
+              <text class="item-title">{{item.title}}</text>
+              <text class="item-content">点击回到视频页面观看</text>
+            </view>
+          </view>
+          <view class="item-remove" bindtap="removeVideoCollection" data-id="{{item.id}}">
+            <text>取消收藏</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 商品收藏 -->
+    <view wx:if="{{activeTab === 'product'}}">
+      <view class="collection-empty" wx:if="{{productCollections.length === 0}}">
+        <text class="empty-icon">🛒</text>
+        <text class="empty-text">暂无商品收藏</text>
+      </view>
+
+      <view class="collection-list" wx:else>
+        <view class="collection-item" wx:for="{{productCollections}}" wx:key="id">
+          <view class="item-main" bindtap="goToProduct" data-id="{{item.id}}">
+            <image class="item-image" src="{{item.image}}" mode="aspectFill" />
+            <view class="item-info">
+              <text class="item-title">{{item.name}}</text>
+              <view class="item-price">
+                <text class="current-price">¥{{item.price}}</text>
+                <text class="original-price" wx:if="{{item.originalPrice}}">¥{{item.originalPrice}}</text>
+              </view>
+              <text class="item-category">{{item.categoryName || '商品'}}</text>
+            </view>
+          </view>
+          <view class="item-remove" bindtap="removeProductCollection" data-id="{{item.id}}">
+            <text>取消收藏</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>26度校园 - 我的收藏</title>
+  <link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+
+<header class="header">
+  <a class="logo" href="index.html">26度校园</a><nav><a href="index.html">首页</a><a href="product.html">点餐</a><a href="video.html">视频</a><a href="market.html">集市</a></nav>
+  <div class="header-right"><a href="cart.html" class="header-icon">🛒</a><span class="header-icon">🔔</span><div class="user-avatar-sm" id="headerAvatar" onclick="goProfile()">👤</div></div>
+</header>
+
+<div class="page-container">
+  <h1 class="page-title">❤️ 我的收藏</h1>
+  <div class="tab-bar" style="display:flex;gap:0;background:#fff;border-radius:12px;padding:4px;margin-bottom:20px;box-shadow:var(--shadow-sm);">
+    <div class="tab-btn active" style="flex:1;padding:10px;text-align:center;font-size:14px;font-weight:600;border-radius:8px;cursor:pointer;color:#fff;background:#E74C3C;" id="tabProduct" onclick="switchTab('product',this)">商品</div>
+    <div class="tab-btn" style="flex:1;padding:10px;text-align:center;font-size:14px;font-weight:600;border-radius:8px;cursor:pointer;color:#666;" id="tabPost" onclick="switchTab('post',this)">帖子</div>
+    <div class="tab-btn" style="flex:1;padding:10px;text-align:center;font-size:14px;font-weight:600;border-radius:8px;cursor:pointer;color:#666;" id="tabVideo" onclick="switchTab('video',this)">视频</div>
+  </div>
+  <div id="collectionContent"></div>
+</div>
+
+<script type="module">
+import { productApi, postApi, videoApi, getUserId, requireLogin, imgUrl } from './js/api.js';
+
+let currentType = 'product';
+
+document.addEventListener('DOMContentLoaded', async () => {
+  updateAvatar();
+  if (!getUserId() && !requireLogin()) return;
+  await loadCollection();
+});
+function updateAvatar(){const a=localStorage.getItem('avatar'),el=document.getElementById('headerAvatar');if(a&&a!=='null')el.innerHTML=`<img src="${imgUrl(a)}" onerror="this.onerror=null;this.src='http://localhost:8080/api/h5img/banner/banner1.jpg'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;else el.innerHTML='<img src="http://localhost:8080/api/h5img/banner/banner1.jpg" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';}
+function goProfile(){location.href=getUserId()?'mine.html':'login.html';}window.goProfile=goProfile;
+
+window.switchTab = function(type, el) {
+  currentType = type;
+  document.querySelectorAll('.tab-bar .tab-btn').forEach(b=>{b.style.color='#666';b.style.background='transparent';});
+  el.style.color='#fff'; el.style.background='#E74C3C';
+  loadCollection();
+};
+
+async function loadCollection() {
+  const uid = getUserId();
+  const el = document.getElementById('collectionContent');
+  try {
+    let data;
+    if (currentType === 'product') data = await productApi.collections(uid);
+    else if (currentType === 'post') data = await postApi.collections(uid);
+    else if (currentType === 'video') data = await videoApi.collections(uid);
+
+    if (!data || !data.length) { el.innerHTML='<div class="empty-state"><p>暂无收藏</p></div>'; return; }
+
+    if (currentType === 'product') {
+      el.innerHTML = `<div class="product-grid">${data.map(p=>`<a class="product-card" href="detail.html?id=${p.id}&type=product"><div class="img-wrap">${(p.image||p.productImage)?`<img src="${imgUrl(p.image||p.productImage)}" alt="${p.name||p.productName}" onerror="this.parentElement.innerHTML='<div class=\'skeleton skeleton-image\'></div>'">`:''}</div><div class="info"><div class="name">${p.name||p.productName||'-'}</div><div class="price-row"><span class="price">¥${parseFloat(p.price||0).toFixed(2)}</span></div></div></a>`).join('')}</div>`;
+    } else if (currentType === 'post') {
+      el.innerHTML = data.map(p=>`<div class="card post-card" style="margin-bottom:14px;" onclick="location.href='detail.html?id=${p.id}&type=post'">${(p.imageUrl||p.image)?`<img class="post-img" src="${imgUrl(p.imageUrl||p.image)}" onerror="this.style.display='none'">`:''}<div class="post-info"><div class="post-title">${p.title||'无标题'}</div><div class="post-meta"><span>${p.userName||'匿名'}</span><span>❤️${p.likeCount||0}</span><span>💬${p.commentCount||0}</span></div></div></div>`).join('');
+    } else {
+      el.innerHTML = `<div class="video-grid">${data.map(v=>`<div class="video-card" onclick="location.href='detail.html?id=${v.id}&type=video'"><div class="cover-wrap">${v.coverUrl?`<img src="${imgUrl(v.coverUrl)}">`:'<div style="width:100%;height:100%;background:#ddd;"></div>'}<div class="play-overlay"><div class="play-icon">▶</div></div></div><div class="video-info"><div class="video-title">${v.title||''}</div><div class="video-stats"><span>❤️${v.likes||0}</span></div></div></div>`).join('')}</div>`;
+    }
+  } catch(e) { showError(e.message); }
+}
+</script>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><div class="footer-logo">26<span>度</span>校园</div><p>广州南方学院一站式校园生活服务平台<br>专注为师生提供便捷的餐饮、购物、资讯服务<br>联系电话：400-123-4567（工作日 9:00-18:00）<br><span class="footer-team"><strong>开发小组成员：</strong>陈钰添、叶宇成、侍衡、钟伟洪</span></p></div><div class="footer-links"><div><h4>快速导航</h4><ul><li><a href="product.html">🍱 点餐外卖</a></li><li><a href="market.html">🏪 校园集市</a></li><li><a href="video.html">🎬 校园视频</a></li><li><a href="map.html">🗺️ 校园地图</a></li></ul></div><div><h4>帮助中心</h4><ul><li><a href="#">关于我们</a></li><li><a href="#">用户协议</a></li><li><a href="#">隐私政策</a></li><li><a href="#">意见反馈</a></li></ul></div><div><h4>联系方式</h4><ul><li>📍 广州市从化区广州南方学院</li><li>📧 support@26du.com</li><li>⏰ 周一至周五 9:00-18:00</li></ul></div></div></div><div class="footer-bottom">&copy; 2026 26度校园服务平台 &middot; 广州南方学院项目实训作品 &middot; 保留所有权利</div></footer>
+</body>
+</html>

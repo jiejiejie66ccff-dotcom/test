@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>26度校园 - 视频</title>
+  <link rel="stylesheet" href="css/common.css">
+  <style>
+    .video-filter-bar { display:flex; gap:12px; align-items:center; margin-bottom:18px; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <a class="logo" href="index.html">26度校园</a><nav><a href="index.html">首页</a><a href="product.html">点餐</a><a href="video.html" class="active">视频</a><a href="market.html">集市</a></nav>
+  <div class="header-right"><a href="cart.html" class="header-icon">🛒</a><span class="header-icon">🔔</span><div class="user-avatar-sm" id="headerAvatar" onclick="goProfile()">👤</div></div>
+</header>
+
+<div class="page-container">
+  <h1 class="page-title">🎬 视频</h1>
+  <div class="video-grid" id="videoGrid"></div>
+</div>
+
+<script type="module">
+import { videoApi, getUserId, imgUrl } from './js/api.js';
+
+document.addEventListener('DOMContentLoaded', async () => {
+  updateAvatar();
+  await loadVideos();
+});
+function updateAvatar(){const a=localStorage.getItem('avatar'),el=document.getElementById('headerAvatar');if(a&&a!=='null')el.innerHTML=`<img src="${imgUrl(a)}" onerror="this.onerror=null;this.src='http://localhost:8080/api/h5img/banner/banner1.jpg'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;else el.innerHTML='<img src="http://localhost:8080/api/h5img/banner/banner1.jpg" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';}
+function goProfile(){location.href=getUserId()?'mine.html':'login.html';}window.goProfile=goProfile;
+
+async function loadVideos() {
+  try {
+    const uid = getUserId();
+    const data = await videoApi.list(uid);
+    const el = document.getElementById('videoGrid');
+    if (!data || !data.length) { el.innerHTML='<div class="empty-state"><div class="empty-icon">🎬</div><div class="empty-text">暂无视频</div></div>'; return; }
+    el.innerHTML = data.map(v => `
+      <div class="video-card" onclick="location.href='detail.html?id=${v.id}&type=video'">
+        <div class="cover-wrap">${v.coverUrl?`<img src="${imgUrl(v.coverUrl)}">`:'<div style="width:100%;height:100%;background:linear-gradient(135deg,#667eea,#E74C3C);"></div>'}
+        <div class="play-overlay"><div class="play-icon">▶</div></div></div>
+        <div class="video-info"><div class="video-title">${v.title||'未命名'}</div>
+        <div class="video-stats"><span>❤️${v.likes||0}</span><span>💬${v.comments||0}</span></div></div>
+      </div>`).join('');
+  }catch(e){}
+}
+</script>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><div class="footer-logo">26<span>度</span>校园</div><p>广州南方学院一站式校园生活服务平台<br>专注为师生提供便捷的餐饮、购物、资讯服务<br>联系电话：400-123-4567（工作日 9:00-18:00）<br><span class="footer-team"><strong>开发小组成员：</strong>陈钰添、叶宇成、侍衡、钟伟洪</span></p></div><div class="footer-links"><div><h4>快速导航</h4><ul><li><a href="product.html">🍱 点餐外卖</a></li><li><a href="market.html">🏪 校园集市</a></li><li><a href="video.html">🎬 校园视频</a></li><li><a href="map.html">🗺️ 校园地图</a></li></ul></div><div><h4>帮助中心</h4><ul><li><a href="#">关于我们</a></li><li><a href="#">用户协议</a></li><li><a href="#">隐私政策</a></li><li><a href="#">意见反馈</a></li></ul></div><div><h4>联系方式</h4><ul><li>📍 广州市从化区广州南方学院</li><li>📧 support@26du.com</li><li>⏰ 周一至周五 9:00-18:00</li></ul></div></div></div><div class="footer-bottom">&copy; 2026 26度校园服务平台 &middot; 广州南方学院项目实训作品 &middot; 保留所有权利</div></footer>
+</body>
+</html>

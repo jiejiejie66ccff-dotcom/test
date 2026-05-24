@@ -1,0 +1,111 @@
+<view class="video-browse-page">
+  <swiper class="video-swiper" vertical="true" bindchange="onSwiperChange" current="{{currentIndex}}">
+    <swiper-item wx:for="{{videoList}}" wx:key="id">
+      <view class="video-container">
+        <!-- 视频播放区 -->
+        <view class="video-wrapper">
+
+          <!-- 当前页且已激活播放 → 显示 video 组件（带 autoplay） -->
+          <video
+            wx:if="{{currentIndex === index && activeVideoIndex === index}}"
+            id="video-{{index}}"
+            class="video-player"
+            src="{{item.videoUrl}}"
+            autoplay
+            loop
+            controls="{{false}}"
+            object-fit="cover"
+            show-fullscreen-btn="{{false}}"
+            show-play-btn="{{false}}"
+            show-center-play-btn="{{false}}"
+            binderror="onVideoError"
+            bindtimeupdate="onVideoTimeUpdate"
+            catchtap="togglePlay"
+            data-index="{{index}}"
+          />
+
+          <!-- 非当前页 或 未激活 → 显示封面图 -->
+          <image
+            wx:if="{{currentIndex !== index || activeVideoIndex !== index}}"
+            class="video-cover"
+            src="{{item.coverUrl}}"
+            mode="aspectFill"
+          />
+
+          <!-- 播放按钮遮罩（仅在封面状态下显示） -->
+          <view
+            wx:if="{{currentIndex === index && activeVideoIndex !== index}}"
+            class="play-overlay"
+            catchtap="onPlayClick"
+            data-index="{{index}}"
+          >
+            <view class="play-btn">
+              <text class="play-icon">▶</text>
+            </view>
+          </view>
+
+          <!-- 左下角信息区 -->
+          <view class="bottom-info">
+            <!-- 商品卡片 -->
+            <view class="product-card" wx:if="{{item.products && item.products.length > 0}}" bindtap="goToProduct" data-id="{{item.products[0].id}}">
+              <view class="product-card-main">
+                <text class="product-card-name">{{item.products[0].name}}</text>
+                <text class="product-card-price">¥{{item.products[0].price}}</text>
+              </view>
+              <view class="product-card-btn" catchtap="goToProduct" data-id="{{item.products[0].id}}">
+                <text class="product-card-icon">+</text>
+              </view>
+            </view>
+
+            <!-- 视频描述信息 -->
+            <view class="video-info">
+              <text class="video-nickname">@美食探店</text>
+              <text class="video-title">{{item.title}}</text>
+              <text class="video-desc">{{item.description}}</text>
+            </view>
+          </view>
+
+          <!-- 右侧互动按钮 -->
+          <view class="right-sidebar">
+            <view class="side-actions">
+              <view class="side-action-item" bindtap="toggleLike" data-index="{{index}}">
+                <view class="action-circle {{item.liked ? 'liked' : ''}}">
+                  <text class="side-action-icon">{{item.liked ? '❤️' : '🤍'}}</text>
+                </view>
+                <text class="side-action-count">{{item.likes}}</text>
+              </view>
+              <view class="side-action-item" bindtap="toggleVideoCollect" data-index="{{index}}">
+                <view class="action-circle {{item.collected ? 'collected' : ''}}">
+                  <text class="side-action-icon">{{item.collected ? '⭐' : '☆'}}</text>
+                </view>
+                <text class="side-action-count">{{item.collected ? '已收藏' : '收藏'}}</text>
+              </view>
+              <view class="side-action-item" bindtap="onComment" data-index="{{index}}">
+                <view class="action-circle">
+                  <text class="side-action-icon">💬</text>
+                </view>
+                <text class="side-action-count">{{item.comments}}</text>
+              </view>
+              <view class="side-action-item" bindtap="onShare" data-index="{{index}}">
+                <view class="action-circle">
+                  <text class="side-action-icon">↗</text>
+                </view>
+                <text class="side-action-count">{{item.shares}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </swiper-item>
+  </swiper>
+
+  <!-- 顶部标题栏 -->
+  <view class="top-bar" style="padding-top: {{statusBarHeight}}px;">
+    <text class="top-title">刷视频·选美食</text>
+  </view>
+
+  <!-- 视频进度指示器 -->
+  <view class="progress-indicator">
+    <view class="progress-dot {{currentIndex === idx ? 'active' : ''}}" wx:for="{{videoList.length}}" wx:key="*this" wx:for-index="idx"></view>
+  </view>
+</view>

@@ -1,0 +1,113 @@
+<view class="map-page">
+  <view class="custom-navbar" style="padding-top: {{statusBarHeight}}px">
+    <view class="navbar-left" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <text class="navbar-title">校园地图</text>
+    <view class="navbar-right">
+      <view class="nav-btn" bindtap="toggleSearch">
+        <text class="nav-icon">🔍</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="search-bar" wx:if="{{showSearch}}">
+    <input 
+      class="search-input" 
+      placeholder="搜索地点..." 
+      value="{{searchKeyword}}"
+      bindinput="searchInput"
+      confirm-type="search"
+    />
+    <view class="search-close" bindtap="toggleSearch">✕</view>
+    <scroll-view class="search-results" scroll-y wx:if="{{searchResults.length > 0}}">
+      <view 
+        class="search-item" 
+        wx:for="{{searchResults}}" 
+        wx:key="id"
+        bindtap="selectSearchResult"
+        data-marker="{{item}}"
+      >
+        <text class="search-name">{{item.name}}</text>
+        <text class="search-desc">{{item.desc}}</text>
+      </view>
+    </scroll-view>
+    <view class="search-empty" wx:if="{{searchKeyword && searchResults.length === 0}}">
+      <text class="search-empty-text">未找到相关地点</text>
+    </view>
+  </view>
+
+  <map
+    id="campusMap"
+    class="campus-map"
+    style="margin-top: calc(88rpx + {{statusBarHeight}}px)"
+    latitude="{{latitude}}"
+    longitude="{{longitude}}"
+    scale="17"
+    markers="{{markers}}"
+    show-location
+    bindmarkertap="onMarkerTap"
+    bindtap="onMapTap"
+  ></map>
+
+  <view class="map-controls">
+    <view class="control-btn" bindtap="centerToMyLocation">
+      <text class="control-icon">📍</text>
+      <text class="control-text">定位</text>
+    </view>
+    <view class="control-btn" bindtap="chooseLocation">
+      <text class="control-icon">📍</text>
+      <text class="control-text">选点</text>
+    </view>
+    <view class="control-btn" bindtap="showAddModal">
+      <text class="control-icon">➕</text>
+      <text class="control-text">添加</text>
+    </view>
+  </view>
+
+  <!-- 添加自定义地点弹窗 -->
+  <view class="modal-mask" wx:if="{{showAddModal}}" bindtap="hideAddModal"></view>
+  <view class="add-modal" wx:if="{{showAddModal}}">
+    <view class="modal-title">添加自定义地点</view>
+    <view class="modal-tip">地点将添加在地图当前中心位置</view>
+    <input class="modal-input" placeholder="地点名称" value="{{newLocationName}}" bindinput="onNameInput" />
+    <input class="modal-input" placeholder="地点描述（可选）" value="{{newLocationDesc}}" bindinput="onDescInput" />
+    <view class="modal-picker-wrap">
+      <text class="picker-label">选择分类</text>
+      <picker mode="selector" range="{{locationTypes}}" range-key="label" value="{{newLocationTypeIndex}}" bindchange="onTypeChange">
+        <view class="picker-value">{{locationTypes[newLocationTypeIndex].label}}</view>
+      </picker>
+    </view>
+    <view class="modal-actions">
+      <button class="modal-cancel" bindtap="hideAddModal">取消</button>
+      <button class="modal-confirm" bindtap="confirmAddLocation">确定</button>
+    </view>
+  </view>
+
+  <view class="location-info">
+    <view class="info-header">
+      <text class="info-title">{{selectedMarker.name}}</text>
+      <text class="info-distance">{{selectedMarker.distance}}米</text>
+    </view>
+    <text class="info-desc">{{selectedMarker.desc}}</text>
+    <view class="info-actions">
+      <button class="nav-btn" bindtap="navigateTo">导航到这里</button>
+      <button class="call-btn" bindtap="makeCall">联系</button>
+    </view>
+  </view>
+
+  <view class="map-tabs">
+    <view class="map-tab {{currentTab === 'all' ? 'active' : ''}}" bindtap="switchTab" data-tab="all">
+      <text>全部</text>
+    </view>
+    <view class="map-tab {{currentTab === 'canteen' ? 'active' : ''}}" bindtap="switchTab" data-tab="canteen">
+      <text>🍽️ 食堂</text>
+    </view>
+    <view class="map-tab {{currentTab === 'dorm' ? 'active' : ''}}" bindtap="switchTab" data-tab="dorm">
+      <text>🏠 宿舍</text>
+    </view>
+    <view class="map-tab {{currentTab === 'teach' ? 'active' : ''}}" bindtap="switchTab" data-tab="teach">
+      <text>🏫 教学楼</text>
+    </view>
+  </view>
+</view>

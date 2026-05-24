@@ -1,0 +1,56 @@
+<view class="cart-page">
+  <view class="cart-header" style="padding-top: {{statusBarHeight}}px">
+    <view class="back-btn" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <text class="header-title">购物车</text>
+    <text class="clear-btn" bindtap="clearCart">清空</text>
+  </view>
+
+  <view class="cart-content" style="margin-top: calc(88rpx + {{statusBarHeight}}px)">
+    <view class="cart-empty" wx:if="{{cartItems.length === 0}}">
+      <text class="empty-icon">🛒</text>
+      <text class="empty-text">购物车是空的</text>
+      <button class="go-shopping-btn" bindtap="goShopping">去逛逛</button>
+    </view>
+
+    <view class="cart-list" wx:else>
+      <view class="cart-item" wx:for="{{cartItems}}" wx:key="id">
+        <view class="item-checkbox" bindtap="toggleSelect" data-id="{{item.id || item.productId}}">
+          <view class="checkbox {{item.selected ? 'checked' : ''}}">✓</view>
+        </view>
+        
+        <image class="item-image" src="{{item.image || item.productImage}}" mode="aspectFill" />
+        
+        <view class="item-info">
+          <text class="item-name">{{item.name || item.productName}}</text>
+          <text class="item-price">¥{{item.price}}</text>
+        </view>
+
+        <view class="item-count">
+          <view class="count-btn minus" bindtap="decreaseCount" data-id="{{item.id || item.productId}}">-</view>
+          <text class="count-num">{{item.quantity}}</text>
+          <view class="count-btn plus" bindtap="increaseCount" data-id="{{item.id || item.productId}}">+</view>
+        </view>
+
+        <view class="item-delete" bindtap="removeItem" data-id="{{item.id || item.productId}}">删除</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="cart-footer" wx:if="{{cartItems.length > 0}}">
+    <view class="footer-left">
+      <view class="select-all" bindtap="toggleSelectAll">
+        <view class="checkbox {{selectAll ? 'checked' : ''}}">✓</view>
+        <text>全选</text>
+      </view>
+      <view class="total-price">
+        <text>合计：</text>
+        <text class="price-num">¥{{totalPrice}}</text>
+      </view>
+    </view>
+    <view class="footer-right">
+      <button class="checkout-btn" bindtap="checkout">结算({{selectedCount}})</button>
+    </view>
+  </view>
+</view>

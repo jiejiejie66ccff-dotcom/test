@@ -1,0 +1,41 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/food_douyin?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+logging:
+  level:
+    com.example.fooddouyin: DEBUG
+
+# 文件上传目录（绝对路径）
+file:
+  upload-dir: E:/work/homework/项目实训开发2/26度校园服务平台/miniprogram/static/uploads
+
+# 微信公众号配置
+wechat:
+  app-id: wx6f44221c4754229f           # 测试公众号 AppID
+  app-secret: 75c13d8b7a33de3f910100280eeca2b8   # 测试公众号 AppSecret
+  token: wechattoken               # 服务器配置 Token（与公众号后台一致）
+  encoding-aes-key:             # 消息加解密密钥（明文模式可留空）
+  base-url: http://s34cdea8.natappfree.cc/api  # natapp 公网地址

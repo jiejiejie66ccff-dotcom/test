@@ -1,0 +1,56 @@
+<view class="merchant-page">
+  <view class="custom-navbar">
+    <view class="navbar-left" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <text class="navbar-title">上传菜品</text>
+    <view class="navbar-right"></view>
+  </view>
+
+  <view class="form-wrap">
+    <view class="form-item">
+      <text class="form-label">菜品图片</text>
+      <view class="image-picker" bindtap="chooseImage">
+        <image class="preview-img" src="{{image}}" mode="aspectFill" wx:if="{{image}}" />
+        <view class="picker-placeholder" wx:else>
+          <text class="picker-icon">📷</text>
+          <text class="picker-text">点击上传</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">菜品名称</text>
+      <input class="form-input" placeholder="请输入菜品名称" value="{{name}}" bindinput="onNameInput" />
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">所属商家</text>
+      <picker mode="selector" range="{{categoryList}}" value="{{categoryIndex}}" bindchange="onCategoryChange">
+        <view class="picker-display">
+          <text>{{categoryList[categoryIndex] || '请选择'}}</text>
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">菜品描述</text>
+      <textarea class="form-textarea" placeholder="请输入菜品描述" value="{{description}}" bindinput="onDescInput" />
+    </view>
+
+    <view class="form-row">
+      <view class="form-item half">
+        <text class="form-label">价格 ¥</text>
+        <input class="form-input" type="digit" placeholder="价格" value="{{price}}" bindinput="onPriceInput" />
+      </view>
+      <view class="form-item half">
+        <text class="form-label">原价 ¥</text>
+        <input class="form-input" type="digit" placeholder="选填" value="{{originalPrice}}" bindinput="onOriginalInput" />
+      </view>
+    </view>
+
+    <button class="submit-btn" bindtap="submitProduct">提交审核</button>
+    <text class="submit-tip">提交后需等待管理员审核，通过后即可在对应商家展示</text>
+  </view>
+</view>

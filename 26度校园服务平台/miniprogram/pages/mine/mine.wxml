@@ -1,0 +1,94 @@
+<view class="mine-page">
+  <view class="mine-header" style="padding-top: calc(30rpx + {{statusBarHeight}}px)">
+    <view class="user-info">
+      <view class="avatar-wrap" bindtap="chooseAvatar" wx:if="{{userInfo}}">
+        <image class="avatar" src="{{userInfo.avatar}}" mode="aspectFill" wx:if="{{userInfo.avatar}}" />
+        <view class="avatar avatar-placeholder" wx:else>
+          <text class="avatar-text">{{firstChar}}</text>
+        </view>
+        <view class="avatar-camera">📷</view>
+      </view>
+      <view class="avatar-wrap" wx:else>
+        <view class="avatar avatar-placeholder">
+          <text class="avatar-text">{{firstChar}}</text>
+        </view>
+      </view>
+      <view class="user-detail" wx:if="{{userInfo}}">
+        <view class="name-row">
+          <text class="username">{{userInfo.nickname || userInfo.username}}</text>
+          <text class="role-badge {{userInfo.role === 'merchant' ? 'role-merchant' : userInfo.role === 'admin' ? 'role-admin' : 'role-user'}}">{{userInfo.role === 'merchant' ? '商家' : userInfo.role === 'admin' ? '管理员' : '用户'}}</text>
+        </view>
+        <text class="user-id">ID: {{userInfo.id}}</text>
+      </view>
+      <view class="user-detail" wx:else>
+        <text class="username">未登录</text>
+        <button class="login-btn" bindtap="goToLogin">登录/注册</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="order-section">
+    <view class="section-header">
+      <text class="section-title">我的订单</text>
+      <text class="view-all" bindtap="goToOrders">查看全部 →</text>
+    </view>
+    <view class="order-tabs">
+      <view class="order-tab" bindtap="goToOrders" data-status="0">
+        <text class="tab-icon">💳</text>
+        <text class="tab-text">待付款</text>
+      </view>
+      <view class="order-tab" bindtap="goToOrders" data-status="1">
+        <text class="tab-icon">📦</text>
+        <text class="tab-text">待发货</text>
+      </view>
+      <view class="order-tab" bindtap="goToOrders" data-status="2">
+        <text class="tab-icon">🚚</text>
+        <text class="tab-text">待收货</text>
+      </view>
+      <view class="order-tab" bindtap="goToOrders" data-status="3">
+        <text class="tab-icon">⭐</text>
+        <text class="tab-text">已完成</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="menu-section">
+    <view class="menu-item" wx:if="{{userInfo.role === 'admin'}}" bindtap="goToAdmin">
+      <text class="menu-icon">🛡️</text>
+      <text class="menu-text">审核管理</text>
+      <text class="menu-arrow">→</text>
+    </view>
+    <view class="menu-item" wx:if="{{userInfo.role === 'merchant'}}" bindtap="goToMerchantProduct">
+      <text class="menu-icon">📋</text>
+      <text class="menu-text">上传菜品</text>
+      <text class="menu-arrow">→</text>
+    </view>
+    <view class="menu-item" bindtap="goToCart">
+      <text class="menu-icon">🛒</text>
+      <text class="menu-text">购物车</text>
+      <text class="menu-arrow">→</text>
+    </view>
+    <view class="menu-item" bindtap="goToCollections">
+      <text class="menu-icon">❤️</text>
+      <text class="menu-text">我的收藏</text>
+      <text class="menu-arrow">→</text>
+    </view>
+    <view class="menu-item" bindtap="goToMap">
+      <text class="menu-icon">🗺️</text>
+      <text class="menu-text">校园地图</text>
+      <text class="menu-arrow">→</text>
+    </view>
+    <view class="menu-item" bindtap="goToPost">
+      <text class="menu-icon">➕</text>
+      <text class="menu-text">发布信息</text>
+      <text class="menu-arrow">→</text>
+    </view>
+    <view class="menu-item" bindtap="showAbout">
+      <text class="menu-icon">ℹ️</text>
+      <text class="menu-text">关于我们</text>
+      <text class="menu-arrow">→</text>
+    </view>
+  </view>
+
+  <button class="logout-btn" wx:if="{{userInfo}}" bindtap="logout">退出登录</button>
+</view>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>26度校园 - 注册</title>
+  <link rel="stylesheet" href="css/common.css">
+  <style>
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: linear-gradient(135deg,#667eea 0%,#764ba2 50%,#E74C3C 100%); }
+    .reg-box {
+      background: #fff; border-radius: var(--radius-lg); padding: 40px 36px;
+      width: 430px; box-shadow: var(--shadow-md);
+    }
+    .reg-box h1 { text-align: center; margin-bottom: 6px; color: var(--primary); }
+    .reg-box .subtitle { text-align: center; color: var(--text-light); font-size: 13px; margin-bottom: 24px; }
+    .role-select { display: flex; gap: 10px; margin-bottom: 18px; }
+    .role-option {
+      flex:1; padding: 10px; border: 2px solid var(--border-color); border-radius: var(--radius-sm);
+      text-align: center; cursor: pointer; transition: all .2s; font-size: 14px;
+    }
+    .role-option.selected { border-color: var(--primary); background: var(--primary-light); color: var(--primary); font-weight: 700; }
+    .role-option input { display: none; }
+  </style>
+</head>
+<body>
+<div class="reg-box">
+  <h1><a href="index.html">26度校园</a></h1>
+  <p class="subtitle">加入26度校园社区</p>
+  <form onsubmit="handleRegister(event)">
+    <div class="form-group">
+      <label class="form-label">用户名</label>
+      <input class="form-input" type="text" id="username" placeholder="设置一个用户名" required>
+    </div>
+    <div class="form-group">
+      <label class="form-label">昵称</label>
+      <input class="form-input" type="text" id="nickname" placeholder="你的昵称" required>
+    </div>
+    <div class="form-group">
+      <label class="form-label">手机号</label>
+      <input class="form-input" type="tel" id="phone" placeholder="用于联系（选填）">
+    </div>
+    <div class="form-group">
+      <label class="form-label">密码</label>
+      <input class="form-input" type="password" id="password" placeholder="至少6位密码" required minlength="6">
+    </div>
+    <div class="form-group">
+      <label class="form-label">身份选择</label>
+      <div class="role-select">
+        <label class="role-option selected" onclick="selectRole(this,'user')">
+          <input type="radio" name="role" value="user" checked> 学生
+        </label>
+        <label class="role-option" onclick="selectRole(this,'merchant')">
+          <input type="radio" name="role" value="merchant"> 商家
+        </label>
+      </div>
+    </div>
+    <div class="form-actions" style="margin-top:22px;">
+      <button type="submit" class="btn btn-primary btn-block btn-lg">注 册</button>
+    </div>
+    <div class="form-footer">已有账号？<a href="login.html">去登录</a></div>
+  </form>
+</div>
+
+<script type="module">
+import { userApi } from './js/api.js';
+
+let selectedRole = 'user';
+window.selectRole = function(el, role) {
+  document.querySelectorAll('.role-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected'); selectedRole = role;
+};
+
+window.handleRegister = async function(e) {
+  e.preventDefault();
+  const username = document.getElementById('username').value.trim();
+  const nickname = document.getElementById('nickname').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  const password = document.getElementById('password').value;
+
+  if (!username || !nickname || !password) { window.showError('请填写必填项'); return; }
+
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true; btn.textContent = '注册中...';
+
+  try {
+    const res = await userApi.register({
+      username, password, nickname,
+      phone: phone || undefined,
+      role: selectedRole
+    });
+    localStorage.setItem('token', res.token);
+    localStorage.setItem('userId', res.id);
+    localStorage.setItem('nickname', res.nickname || nickname);
+
+    showSuccessToast('注册成功！正在跳转...');
+    setTimeout(() => window.location.href = 'index.html', 800);
+  } catch (err) {
+    window.showError(err.message || '注册失败');
+    btn.disabled = false; btn.textContent = '注 册';
+  }
+};
+
+function showSuccessToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast-msg toast-success'; el.textContent = msg;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2500);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>26度校园 - 个人中心</title>
+  <link rel="stylesheet" href="css/common.css">
+  <style>
+    .profile-card { display:flex; align-items:center; gap:20px; padding:28px !important; }
+    .avatar-lg { width:80px; height:80px; border-radius:50%; overflow:hidden; flex-shrink:0; background:#eee; display:flex;align-items:center;justify-content:center;font-size:36px; border:3px solid var(--primary); cursor:pointer; position:relative; transition:all .2s; }
+    .avatar-lg:hover { box-shadow:0 0 0 4px rgba(230,57,70,.25); }
+    .avatar-lg:hover::after { content:'换头像'; position:absolute; inset:0; background:rgba(0,0,0,.45); color:#fff; font-size:13px; font-weight:600; display:flex;align-items:center;justify-content:center; border-radius:50%; }
+    .avatar-lg img { width:100%; height:100%; object-fit:cover; display:block; }
+    .profile-info h2 { font-size:22px; font-weight:800; margin-bottom:4px; }
+    .profile-info p { color:var(--text-light); font-size:13.5px; }
+    .menu-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:20px; }
+    .menu-item { display:flex; align-items:center; gap:10px; padding:16px 18px; background:var(--bg-white); border-radius:var(--radius-sm); cursor:pointer; transition:all .2s; box-shadow:var(--shadow-sm); }
+    .menu-item:hover { transform:translateY(-2px); box-shadow:var(--shadow-md); }
+    .menu-item .mi-icon { font-size:22px; width:36px; text-align:center; }
+    .menu-item span { font-size:15px; font-weight:600; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <a class="logo" href="index.html">26度校园</a><nav><a href="index.html">首页</a><a href="product.html">点餐</a><a href="video.html">视频</a><a href="market.html">集市</a></nav>
+  <div class="header-right"><a href="cart.html" class="header-icon">🛒</a><span class="header-icon">🔔</span><div class="user-avatar-sm" id="headerAvatar" onclick="goProfile()">👤</div></div>
+</header>
+
+<div class="page-container">
+  <!-- 个人信息卡片 -->
+  <div class="card profile-card" id="profileCard">
+    <div class="avatar-lg" id="avatarLg" title="点击更换头像"></div>
+    <div class="profile-info">
+      <h2 id="nicknameText">用户</h2>
+      <p id="roleText">学生 · ID: -</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-left:auto;">
+      <a class="btn btn-primary btn-sm" href="admin.html" id="adminBtn" style="display:none;">⚙️ 管理后台</a>
+      <button class="btn btn-outline" onclick="showEditProfile()">编辑资料</button>
+  </div>
+
+  <!-- 功能菜单 -->
+  <div class="menu-grid">
+    <a class="menu-item" href="order-list.html"><span class="mi-icon">🧾</span>我的订单</a>
+    <a class="menu-item" href="collection.html"><span class="mi-icon">❤️</span>我的收藏</a>
+    <a class="menu-item" href="cart.html"><span class="mi-icon">🛒</span>购物车</a>
+    <a class="menu-item" href="merchant-product.html"><span class="mi-icon">🏪</span>发布商品</a>
+    <a class="menu-item" href="post.html"><span class="mi-icon">📝</span>发布动态</a>
+    <a class="menu-item" href="map.html"><span class="mi-icon">🗺️</span>校园地图</a>
+    <a class="menu-item" href="lost.html"><span class="mi-icon">📌</span>失物招领</a>
+    <a class="menu-item" onclick="doLogout()" style="cursor:pointer;"><span class="mi-icon">🚪</span>退出登录</a>
+  </div>
+</div>
+
+<!-- 隐藏的文件选择框（用于头像上传） -->
+<input type="file" accept="image/*" id="avatarUpload" style="display:none;">
+
+<!-- 编辑资料弹窗（只编辑昵称和手机号） -->
+<div class="modal-mask" id="editModal">
+  <div class="modal-box"><span class="modal-close" onclick="closeEditModal()">&times;</span>
+    <h2 class="modal-title">编辑资料</h2>
+    <div class="form-group"><label class="form-label">昵称</label><input class="form-input" type="text" id="editNickname" required></div>
+    <div class="form-group"><label class="form-label">手机号</label><input class="form-input" type="tel" id="editPhone"></div>
+    <button type="button" class="btn btn-primary btn-block btn-lg" id="saveProfileBtn">保存修改</button>
+  </div>
+</div>
+
+<script type="module">
+import { userApi, uploadApi, getUserId, requireLogin, imgUrl } from './js/api.js';
+
+let currentAvatar = '';
+
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!getUserId() && !requireLogin()) return;
+  loadProfile();
+
+  // 点击头像框 → 弹出文件选择
+  document.getElementById('avatarLg').addEventListener('click', function() {
+    document.getElementById('avatarUpload').click();
+  });
+
+  // 选择文件后 → 上传 + 自动保存
+  document.getElementById('avatarUpload').addEventListener('change', async function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const av = document.getElementById('avatarLg');
+    av.style.opacity = '0.6';
+
+    try {
+      const result = await uploadApi(file);
+      const url = (result && result.url) ? result.url : (typeof result === 'string' ? result : '');
+      if (!url) { showError('上传失败：未获取到图片地址'); return; }
+
+      // 上传成功，保存头像到后端
+      const uid = getUserId();
+      await userApi.update(uid, { avatar: url });
+      localStorage.setItem('avatar', url);
+      currentAvatar = url;
+
+      // 更新头像显示
+      renderAvatarLocal(url);
+      updateHeaderAvatar(url);
+      showSuccess('头像已更新');
+    } catch(err) {
+      console.error('头像更新失败:', err);
+      showError('头像更新失败: ' + (err.message || '未知错误'));
+    } finally {
+      av.style.opacity = '1';
+      e.target.value = ''; // 重置，允许重复选择同一文件
+    }
+  });
+
+  // 保存资料按钮
+  document.getElementById('saveProfileBtn').addEventListener('click', async function(e) {
+    e.preventDefault();
+    const btn = this;
+    btn.disabled = true;
+    btn.textContent = '保存中...';
+
+    const uid = getUserId();
+    const data = {
+      nickname: document.getElementById('editNickname').value.trim(),
+      avatar: currentAvatar || localStorage.getItem('avatar') || ''
+    };
+    const phone = document.getElementById('editPhone').value.trim();
+    if (phone) data.phone = phone;
+
+    try {
+      await userApi.update(uid, data);
+      if (data.nickname) localStorage.setItem('nickname', data.nickname);
+      closeEditModal();
+      loadProfile();
+      showSuccess('保存成功');
+    } catch(err) {
+      showError(err.message);
+      btn.disabled = false;
+      btn.textContent = '保存修改';
+    }
+  });
+});
+
+async function loadProfile() {
+  try {
+    const u = await userApi.getInfo(getUserId());
+    document.getElementById('nicknameText').textContent = u.nickname || u.username;
+    const roleLabel = u.role==='merchant'?'商家':(u.role==='admin'?'管理员':'学生');
+    document.getElementById('roleText').textContent = `${roleLabel} · ID:${u.id}`;
+    if (u.role === 'admin') document.getElementById('adminBtn').style.display = 'inline-block';
+    localStorage.setItem('nickname', u.nickname || u.username);
+    if (u.avatar) { localStorage.setItem('avatar', u.avatar); currentAvatar = u.avatar; }
+    renderAvatarLocal(u.avatar);
+    updateHeaderAvatar(u.avatar);
+  } catch(e){ console.error(e); }
+}
+
+function renderAvatarLocal(avatar) {
+  const el = document.getElementById('avatarLg');
+  if (avatar && avatar !== 'null') {
+    el.innerHTML = `<img src="${imgUrl(avatar)}" onerror="this.onerror=null;this.src='http://localhost:8080/api/h5img/banner/banner1.jpg'">`;
+  } else {
+    el.innerHTML = '<img src="http://localhost:8080/api/h5img/banner/banner1.jpg" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
+  }
+}
+
+function updateHeaderAvatar(avatar) {
+  const a = avatar || localStorage.getItem('avatar');
+  const el = document.getElementById('headerAvatar');
+  if (a && a !== 'null' && a !== 'undefined') {
+    el.innerHTML = `<img src="${imgUrl(a)}" onerror="this.onerror=null;this.src='http://localhost:8080/api/h5img/banner/banner1.jpg'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+  } else {
+    el.innerHTML = '<img src="http://localhost:8080/api/h5img/banner/banner1.jpg" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
+  }
+}
+
+function goProfile(){}
+
+// ========== 编辑弹窗 ==========
+window.showEditProfile = function(){
+  document.getElementById('editNickname').value = localStorage.getItem('nickname') || '';
+  document.getElementById('editPhone').value = '';
+  document.getElementById('editModal').classList.add('show');
+  document.getElementById('saveProfileBtn').disabled = false;
+  document.getElementById('saveProfileBtn').textContent = '保存修改';
+};
+window.closeEditModal = function(){ document.getElementById('editModal').classList.remove('show'); };
+
+window.doLogout = function(){ if(!confirm('确定退出登录？'))return; localStorage.clear(); location.href='login.html'; };
+window.goProfile = function(){};
+</script>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><div class="footer-logo">26<span>度</span>校园</div><p>广州南方学院一站式校园生活服务平台<br>专注为师生提供便捷的餐饮、购物、资讯服务<br>联系电话：400-123-4567（工作日 9:00-18:00）<br><span class="footer-team"><strong>开发小组成员：</strong>陈钰添、叶宇成、侍衡、钟伟洪</span></p></div><div class="footer-links"><div><h4>快速导航</h4><ul><li><a href="product.html">🍱 点餐外卖</a></li><li><a href="market.html">🏪 校园集市</a></li><li><a href="video.html">🎬 校园视频</a></li><li><a href="map.html">🗺️ 校园地图</a></li></ul></div><div><h4>帮助中心</h4><ul><li><a href="#">关于我们</a></li><li><a href="#">用户协议</a></li><li><a href="#">隐私政策</a></li><li><a href="#">意见反馈</a></li></ul></div><div><h4>联系方式</h4><ul><li>📍 广州市从化区广州南方学院</li><li>📧 support@26du.com</li><li>⏰ 周一至周五 9:00-18:00</li></ul></div></div></div><div class="footer-bottom">&copy; 2026 26度校园服务平台 &middot; 广州南方学院项目实训作品 &middot; 保留所有权利</div></footer>
+</body>
+</html>

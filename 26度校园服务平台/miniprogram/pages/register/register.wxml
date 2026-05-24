@@ -1,0 +1,93 @@
+<view class="register-page">
+  <view class="custom-navbar">
+    <view class="navbar-left" bindtap="goBack">
+      <text class="back-icon">←</text>
+    </view>
+    <text class="navbar-title">注册</text>
+    <view class="navbar-right"></view>
+  </view>
+
+  <view class="register-form">
+    <view class="form-item">
+      <text class="form-label">用户名</text>
+      <input 
+        class="form-input" 
+        placeholder="请输入用户名"
+        value="{{username}}"
+        bindinput="onUsernameInput"
+      />
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">昵称</text>
+      <input 
+        class="form-input" 
+        placeholder="请输入昵称（选填）"
+        value="{{nickname}}"
+        bindinput="onNicknameInput"
+      />
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">密码</text>
+      <input 
+        class="form-input" 
+        type="password"
+        placeholder="请输入密码（6位以上）"
+        value="{{password}}"
+        bindinput="onPasswordInput"
+      />
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">确认密码</text>
+      <input 
+        class="form-input" 
+        type="password"
+        placeholder="请再次输入密码"
+        value="{{confirmPassword}}"
+        bindinput="onConfirmPasswordInput"
+      />
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">手机号（选填）</text>
+      <input 
+        class="form-input" 
+        type="number"
+        placeholder="请输入手机号"
+        value="{{phone}}"
+        bindinput="onPhoneInput"
+      />
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">注册身份</text>
+      <view class="role-switch">
+        <view class="role-item {{role === 'user' ? 'active' : ''}}" data-role="user" bindtap="switchRole">
+          <text class="role-icon">👤</text>
+          <text class="role-name">用户</text>
+        </view>
+        <view class="role-item {{role === 'merchant' ? 'active' : ''}}" data-role="merchant" bindtap="switchRole">
+          <text class="role-icon">🏪</text>
+          <text class="role-name">商家</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="form-actions">
+      <button class="register-btn" bindtap="register">注册</button>
+      <view class="login-link">
+        <text class="link-text">已有账号？</text>
+        <text class="link-btn" bindtap="goToLogin">立即登录</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="register-footer">
+    <text class="footer-text">注册即表示同意</text>
+    <text class="link-text">《用户协议》</text>
+    <text class="footer-text">和</text>
+    <text class="link-text">《隐私政策》</text>
+  </view>
+</view>

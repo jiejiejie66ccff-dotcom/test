@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>26度校园 - 确认订单</title>
+  <link rel="stylesheet" href="css/common.css">
+  <style>
+    .order-section { margin-bottom:20px; }
+    .address-card { cursor:pointer; transition:box-shadow .2s; position:relative; }
+    .address-card:hover { box-shadow:var(--shadow-md); }
+    .address-empty { text-align:center; padding:24px; color:var(--text-light); cursor:pointer; }
+    .addr-row { display:flex; gap:12px; align-items:flex-start; }
+    .addr-icon { font-size:28px; flex-shrink:0; }
+    .addr-info h4 { font-size:16px; font-weight:700; }
+    .addr-info p { font-size:13.5px; color:var(--text-medium); margin-top:3px; line-height:1.6; }
+
+    .order-item-list {}
+    .oi-item { display:flex; gap:14px; padding:14px 0; border-bottom:1px solid var(--border-color); }
+    .oi-img { width:72px; height:72px; border-radius:8px; object-fit:cover; background:#f0f0f0; flex-shrink:0; }
+    .oi-info { flex:1; min-width:0; display:flex; justify-content:space-between; }
+    .oi-name { font-size:14px; font-weight:600; margin-bottom:6px; }
+    .oi-price { color:var(--primary); font-weight:800; font-size:15px; white-space:nowrap; }
+    .oi-qty { font-size:13px; color:var(--text-light); margin-top:2px; }
+
+    .order-summary { background:#fafafa; border-radius:var(--radius-sm); padding:16px 20px; }
+    .summary-row { display:flex; justify-content:space-between; margin-bottom:8px; font-size:14px; }
+    .summary-row.total { font-size:18px; font-weight:800; color:var(--primary); border-top:1px dashed #ddd; padding-top:10px; margin-top:10px; }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <a class="logo" href="index.html">26度校园</a><nav><a href="index.html">首页</a><a href="product.html">点餐</a><a href="video.html">视频</a><a href="market.html">集市</a></nav>
+  <div class="header-right"><a href="cart.html" class="header-icon">🛒</a><span class="header-icon">🔔</span><div class="user-avatar-sm" id="headerAvatar" onclick="goProfile()">👤</div></div>
+</header>
+
+<div class="page-container">
+  <h1 class="page-title">确认订单</h1>
+
+  <!-- 收货地址 -->
+  <div class="card order-section address-card" onclick="editAddress()">
+    <div id="addressContent"></div>
+  </div>
+
+  <!-- 商品列表 -->
+  <div class="card order-section">
+    <h3 style="font-size:16px;font-weight:700;margin-bottom:14px;">商品清单</h3>
+    <div class="order-item-list" id="itemList"></div>
+  </div>
+
+  <!-- 价格汇总 -->
+  <div class="card order-section">
+    <div class="order-summary" id="summary"></div>
+  </div>
+
+  <!-- 提交按钮 -->
+  <button class="btn btn-primary btn-lg btn-block" style="margin-top:10px;" onclick="submitOrder()">提交订单</button>
+</div>
+
+<!-- 地址编辑弹窗 -->
+<div class="modal-mask" id="addrModal">
+  <div class="modal-box"><span class="modal-close" onclick="closeAddrModal()">&times;</span>
+    <h2 class="modal-title">收货地址</h2>
+    <form onsubmit="saveAddr(event)">
+      <div class="form-group"><label class="form-label">收货人</label><input class="form-input" type="text" id="addrName" required placeholder="姓名"></div>
+      <div class="form-group"><label class="form-label">手机号</label><input class="form-input" type="tel" id="addrPhone" required placeholder="手机号"></div>
+      <div class="form-group"><label class="form-label">详细地址</label><input class="form-input" type="text" id="addrDetail" required placeholder="宿舍/教学楼等详细地址"></div>
+      <button type="submit" class="btn btn-primary btn-block btn-lg">保存</button>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+import { cartApi, orderApi, getUserId, requireLogin, formatPrice, imgUrl, productApi } from './js/api.js';
+
+let orderItems = [];
+let address = null;
+
+document.addEventListener('DOMContentLoaded', async () => {
+  updateAvatar();
+  if (!getUserId() && !requireLogin()) return;
+  await initOrderData();
+});
+
+function updateAvatar(){const a=localStorage.getItem('avatar'),el=document.getElementById('headerAvatar');if(a&&a!=='null')el.innerHTML=`<img src="${imgUrl(a)}" onerror="this.onerror=null;this.src='http://localhost:8080/api/h5img/banner/banner1.jpg'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;else el.innerHTML='<img src="http://localhost:8080/api/h5img/banner/banner1.jpg" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';}
+function goProfile(){location.href=getUserId()?'mine.html':'login.html';}
+window.goProfile=goProfile;
+
+async function initOrderData() {
+  const uid = getUserId();
+  const params = new URLSearchParams(location.search);
+  const buyProductId = params.get('productId');
+  const buyQty = parseInt(params.get('qty')) || 1;
+
+  // 如果是从详情页"立即购买"来的，直接用商品信息（不经过购物车，避免数量累加）
+  if (buyProductId) {
+    try {
+      const p = await productApi.detail(buyProductId);
+      orderItems = [{
+        productId: p.id,
+        quantity: buyQty,
+        name: p.name || p.productName || '未知商品',
+        image: p.image || p.productImage || '',
+        price: parseFloat(p.price) || 0
+      }];
+      renderItems(); calcTotal();
+      return;
+    } catch(e) { showError('加载商品失败：' + e.message); }
+  }
+
+  // 否则从购物车加载
+  try {
+    const carts = await cartApi.list(uid);
+    if (carts && carts.length) {
+      orderItems = carts.map(c => ({ productId: c.productId, quantity: c.quantity || 1, name: c.productName||'', image: c.productImage||'', price: parseFloat(c.price)||0 }));
+      renderItems(); calcTotal();
+    } else {
+      document.getElementById('itemList').innerHTML = '<div class="empty-state"><p>购物车为空</p><br><a href="product.html" class="btn btn-primary">去购物</a></div>';
+    }
+  } catch(e) { showError(e.message); }
+}
+
+function renderItems() {
+  document.getElementById('itemList').innerHTML = orderItems.map((it) => {
+    let itemImg = it.image;
+    if (itemImg && !itemImg.startsWith('./') && !itemImg.startsWith('http') && !itemImg.startsWith('data:')) {
+      itemImg = imgUrl(itemImg);
+    }
+    return `<div class="oi-item">
+      ${itemImg ? `<img class="oi-img" src="${itemImg}">` : '<div class="oi-img" style="background:#eee;"></div>'}
+      <div class="oi-info"><div>
+        <div class="oi-name">${it.name || '未知商品'}</div>
+        <div class="oi-qty">x${it.quantity}</div>
+      </div><div class="oi-price">¥${formatPrice(it.price)}</div></div>
+    </div>`;
+  }).join('');
+}
+
+function calcTotal() {
+  const total = orderItems.reduce((s,it) => s + it.price * it.quantity, 0);
+  document.getElementById('summary').innerHTML = `
+    <div class="summary-row"><span>商品金额</span><span>¥${formatPrice(total)}</span></div>
+    <div class="summary-row"><span>运费</span><span>免运费</span></div>
+    <div class="summary-row total"><span>合计</span><span>¥${formatPrice(total)}</span></div>`;
+}
+
+// 地址
+function renderAddress() {
+  if (!address) {
+    document.getElementById('addressContent').innerHTML =
+      `<div class="address-empty"><p>📍 点击填写收货地址</p></div>`;
+    return;
+  }
+  document.getElementById('addressContent').innerHTML =
+    `<div class="addr-row"><div class="addr-icon">📍</div>
+     <div class="addr-info"><h4>${address.name} ${address.phone}</h4><p>${address.detail}</p></div></div>`;
+}
+
+window.editAddress = function() { document.getElementById('addrModal').classList.add('show'); };
+window.closeAddrModal = function() { document.getElementById('addrModal').classList.remove('show'); };
+
+window.saveAddr = function(e) {
+  e.preventDefault();
+  address = {
+    name: document.getElementById('addrName').value.trim(),
+    phone: document.getElementById('addrPhone').value.trim(),
+    detail: document.getElementById('addrDetail').value.trim()
+  };
+  closeAddrModal(); renderAddress();
+};
+
+window.submitOrder = async function() {
+  if (!address) { showError('请先填写收货地址'); editAddress(); return; }
+  if (!orderItems.length) { showError('订单为空'); return; }
+  const uid = getUserId();
+  try {
+    const res = await orderApi.create(uid, {
+      items: orderItems.map(it => ({ productId: it.productId, quantity: it.quantity })),
+      receiverName: address.name,
+      receiverPhone: address.phone,
+      address: address.detail
+    });
+    // 下单成功后清空购物车，防止重复创建订单
+    try { await cartApi.clear(uid); } catch(e) { console.warn('清空购物车失败:', e); }
+    showSuccess('下单成功！');
+    setTimeout(() => location.href = `pay.html?orderNo=${res.orderNo}&id=${res.id}`, 1000);
+  } catch(e) { showError(e.message || '创建订单失败'); }
+};
+
+renderAddress();
+</script>
+</body>
+</html>

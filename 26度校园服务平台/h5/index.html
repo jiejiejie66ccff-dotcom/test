@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>26度校园 - 首页</title>
+  <link rel="stylesheet" href="css/common.css">
+  <style>
+    .hot-section, .new-section { margin-top: 20px; }
+    /* 商品网格 - 自适应不截断 */
+    .scroll-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 14px; padding-bottom: 0;
+      scrollbar-width: none; -ms-overflow-style: none;
+      overflow: visible;
+    }
+    .scroll-row::-webkit-scrollbar { display: none; }
+    .scroll-row .product-card {
+      width: auto !important; flex-shrink: unset;
+    }
+
+    /* 新品推荐：横向滑动轮播 */
+    .new-scroll {
+      display: flex; gap: 16px;
+      overflow-x: auto; overflow-y: visible; scroll-snap-type: x mandatory;
+      scrollbar-width: none; -ms-overflow-style: none;
+      padding-bottom: 4px;
+    }
+    .new-scroll::-webkit-scrollbar { display: none; }
+    .new-scroll .product-card {
+      width: 180px; min-width: 180px; flex-shrink: 0;
+      scroll-snap-align: start;
+    }
+    .new-scroll-btn {
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    }
+    .new-scroll-btn:hover { background: var(--primary); color: #fff; }
+
+    /* 短视频探店区域 */
+    .short-video-area {
+      margin-top: 20px;
+    }
+    .video-scroll {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 14px; padding-bottom: 0;
+    }
+    .video-scroll .video-card { width: auto !important; flex-shrink: unset; }
+
+    /* 校园动态 - 单帖轮播（横屏大图） */
+    .campus-posts { margin-top: 20px; }
+    .post-carousel {
+      position: relative; border-radius: var(--radius-lg); overflow: hidden;
+      background: #f8f9fa; aspect-ratio: 2.2 / 1; min-height: 220px;
+    }
+    .post-slides { width: 100%; height: 100%; position: relative; }
+    .post-slide {
+      position: absolute; inset: 0;
+      opacity: 0; transition: opacity .4s ease;
+      cursor: pointer; display: flex; flex-direction: column;
+      background-size: cover; background-position: center;
+    }
+    .post-slide.active { opacity: 1; z-index: 1; }
+    /* 图片遮罩层，保证文字可读 */
+    .post-slide::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(to right, rgba(0,0,0,.15) 30%, rgba(248,249,250,.85) 70%);
+      z-index: 1;
+    }
+    .post-slide-inner {
+      position: relative; z-index: 2;
+      display: flex; align-items: center; gap: 28px;
+      padding: 24px 32px; height: 100%;
+    }
+    .post-slide-img-wrap {
+      flex-shrink: 0; width: 58%; border-radius: var(--radius-md);
+      overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.12);
+    }
+    .post-slide-img {
+      width: 100%; display: block; object-fit: contain;
+      background: #eee;
+    }
+    .post-slide-body {
+      display: flex; flex-direction: column; justify-content: center;
+      gap: 10px; min-width: 0;
+    }
+    .post-slide-title {
+      font-size: 22px; font-weight: 700; color: var(--text-dark);
+      line-height: 1.3;
+    }
+    .post-slide-meta {
+      font-size: 14px; color: var(--text-light); display: flex; gap: 14px;
+      flex-wrap: wrap;
+    }
+    .post-carousel .carousel-btn { z-index: 10; }
+    .post-dots {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 6px; z-index: 5;
+    }
+    .post-dots span {
+      width: 8px; height: 8px; border-radius: 4px;
+      background: rgba(0,0,0,.25); cursor: pointer; transition: all .3s;
+    }
+    .post-dots span.active { width: 20px; background: var(--primary); }
+
+    /* 右侧边栏 */
+    .sidebar-section .section-title {
+      font-size: 15px; font-weight: 700;
+      margin-bottom: 14px; display: flex; align-items: center; gap: 6px;
+    }
+
+    /* ========== 招商位（两侧竖屏广告，固定定位跟随滚动） ========== */
+    .ad-slot {
+      position: fixed; top: calc(var(--header-height) + 24px);
+      width: 220px; border-radius: var(--radius-lg); overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0,0,0,.08);
+      transition: transform .3s ease, box-shadow .3s ease;
+      cursor: pointer; background: #f5f5f5; z-index: 10;
+      aspect-ratio: 9 / 16;
+    }
+    .ad-slot:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 8px 24px rgba(0,0,0,.14);
+    }
+    .ad-slot img {
+      width: 100%; height: 100%; display: block;
+      object-fit: cover;
+    }
+    /* 左侧：贴紧内容区左边缘外侧，与内容保持16px间距 */
+    .ad-left { left: 4px; }
+    /* 右侧：贴紧视口右边缘，与内容保持4px间距 */
+    .ad-right { right: 4px; }
+    .ad-label {
+      position: absolute; top: 6px; right: 6px;
+      padding: 2px 8px; border-radius: 4px;
+      font-size: 11px; color: #fff; background: rgba(0,0,0,.35);
+      z-index: 2; line-height: 1.3;
+    }
+    /* 移动端隐藏招商位 */
+    @media (max-width: 1500px) {
+      .ad-slot { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========== 导航栏 ========== -->
+<header class="header">
+  <a class="logo" href="index.html">26度校园</a>
+  <nav>
+    <a href="index.html" class="active">首页</a>
+    <a href="product.html">点餐</a>
+    <a href="video.html">视频</a>
+    <a href="market.html">集市</a>
+  </nav>
+  <div class="header-right">
+    <a href="cart.html" class="header-icon" title="购物车">
+      🛒<span class="badge-dot cart-count" style="display:none;">0</span>
+    </a>
+    <span class="header-icon" title="通知">🔔</span>
+    <div class="user-avatar-sm" id="headerAvatar" onclick="goProfile()">
+      👤
+    </div>
+  </div>
+</header>
+
+<!-- ========== 页面主体 ========== -->
+<div class="page-container">
+  <!-- 左侧招商位（绝对定位，不挤压内容） -->
+  <a class="ad-slot ad-left" href="#" title="广告位招租">
+    <img class="ad-img" src="./images/ad/left-ad-1.jpg" alt="广告" onerror="this.parentElement.style.background='linear-gradient(180deg,#FF6B6B,#EE5A24)'">
+    <span class="ad-label">广告</span>
+  </a>
+
+  <!-- 右侧招商位 -->
+  <a class="ad-slot ad-right" href="#" title="广告位招租">
+    <img class="ad-img" src="./images/ad/right-ad-1.jpg" alt="广告" onerror="this.parentElement.style.background='linear-gradient(180deg,#9B59B6,#6342b7)'">
+    <span class="ad-label">广告</span>
+  </a>
+
+  <div class="main-layout">
+    <!-- 左侧主内容 -->
+    <div class="main-content">
+
+      <!-- 轮播 Banner -->
+      <div class="banner-carousel" id="bannerCarousel">
+        <div class="banner-slides" id="bannerSlides"></div>
+        <button class="carousel-btn prev" onclick="slideBanner(-1)">&#10094;</button>
+        <button class="carousel-btn next" onclick="slideBanner(1)">&#10095;</button>
+        <div class="carousel-dots" id="bannerDots"></div>
+      </div>
+
+      <!-- 热门商品 -->
+      <div class="card hot-section">
+        <div class="section-header">
+          <div class="title"><span>🔥</span> 热门商品</div>
+          <a class="more-link" href="product.html">查看更多 →</a>
+        </div>
+        <div class="scroll-row product-grid" id="hotProducts">
+          <!-- JS 动态渲染 -->
+        </div>
+      </div>
+
+      <!-- 新品推荐（横向滑动） -->
+      <div class="card new-section" style="position:relative;">
+        <div class="section-header">
+          <div class="title"><span>✨</span> 新品推荐</div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button class="carousel-btn new-scroll-btn prev" onclick="scrollNew(-1)" style="position:static;transform:none;width:28px;height:28px;font-size:14px;">&#10094;</button>
+            <a class="more-link" href="product.html">查看更多 →</a>
+            <button class="carousel-btn new-scroll-btn next" onclick="scrollNew(1)" style="position:static;transform:none;width:28px;height:28px;font-size:14px;">&#10095;</button>
+          </div>
+        </div>
+        <div class="new-scroll product-grid" id="newProducts">
+          <!-- JS 动态渲染 -->
+        </div>
+      </div>
+
+      <!-- 短视频探店 -->
+      <div class="card short-video-area">
+        <div class="card-header">
+          <h3><span class="icon">🎬</span> 短视频探店</h3>
+          <a class="more-link" href="video.html">查看更多 →</a>
+        </div>
+        <div class="scroll-row video-scroll video-grid" id="videoList">
+          <!-- JS 动态渲染 -->
+        </div>
+      </div>
+
+      <!-- 校园动态（帖子轮播） -->
+      <div class="card campus-posts">
+        <div class="section-header">
+          <div class="title"><span>🎪</span> 校园动态</div>
+          <a class="more-link" href="market.html">查看更多 →</a>
+        </div>
+        <div class="post-carousel" id="postCarousel">
+          <div class="post-slides" id="postSlides"></div>
+          <button class="carousel-btn prev" onclick="slidePost(-1)">&#10094;</button>
+          <button class="carousel-btn next" onclick="slidePost(1)">&#10095;</button>
+          <div class="post-dots" id="postDots"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 右侧边栏 -->
+    <aside class="sidebar-section card">
+
+      <!-- 快捷入口 -->
+      <div class="quick-entry">
+        <div class="section-title">🚀 快捷入口</div>
+        <ul class="quick-entry-list">
+          <li onclick="location.href='post.html'"><span class="entry-icon">➕</span> 发布信息</li>
+          <li onclick="location.href='lost.html'"><span class="entry-icon">📌</span> 失物招领</li>
+          <li onclick="location.href='map.html'"><span class="entry-icon">🗺️</span> 校园地图</li>
+          <li onclick="location.href='cart.html'"><span class="entry-icon">🛒</span> 购物车</li>
+          <li onclick="location.href='order-list.html'"><span class="entry-icon">🧾</span> 我的订单</li>
+          <li onclick="location.href='collection.html'"><span class="entry-icon">❤️</span> 我的收藏</li>
+        </ul>
+      </div>
+
+      <!-- 热门标签 -->
+      <div class="hot-tags" style="margin-top:24px;">
+        <div class="section-title">🏷️ 热门标签</div>
+        <div class="tag-cloud" id="tagCloud">
+          <!-- JS 动态渲染 -->
+        </div>
+      </div>
+
+    </aside>
+  </div>
+</div>
+
+<script type="module">
+import { productApi, videoApi, postApi, categoryApi, getUserId, imgUrl } from './js/api.js';
+import { mergeWithLocalData } from './js/productData.js';
+
+// ==================== 初始化 ====================
+let currentSlide = 0;
+let slideTimer = null;
+
+document.addEventListener('DOMContentLoaded', async () => {
+  // 本地图片自动去缓存，换图无需强制刷新
+  document.querySelectorAll('img[src^="./"]').forEach(img => {
+    img.src = img.src.replace(/\?v=.*$/, '') + '?v=' + Date.now();
+  });
+  initBanner();
+  await Promise.all([
+    loadHotProducts(),
+    loadNewProducts(),
+    loadVideos(),
+    loadPosts(),
+    loadCategories(),
+    updateCartBadge(),
+    updateAvatar(),
+  ]);
+});
+
+// ==================== 轮播图 ====================
+const banners = [
+  { title: '新学期特惠', desc: '精选商品低至5折，限时抢购', img: `./images/banner/banner1.jpg?v=${Date.now()}` },
+  { title: '美食节来袭', desc: '校园周边美食大搜罗', img: `./images/banner/banner2.jpg?v=${Date.now()}` },
+  { title: '开学季活动', desc: '新人注册即送优惠券', img: `./images/banner/banner3.jpg?v=${Date.now()}` },
+];
+
+function initBanner() {
+  const slidesEl = document.getElementById('bannerSlides');
+  const dotsEl = document.getElementById('bannerDots');
+  slidesEl.innerHTML = banners.map((b, i) => `
+    <div class="banner-slide ${i === 0 ? 'active' : ''}" style="background: url('${b.img}') center/cover no-repeat">
+      <div class="slide-text">
+        <h2>${b.title}</h2>
+        <p>${b.desc}</p>
+      </div>
+    </div>
+  `).join('');
+  dotsEl.innerHTML = banners.map((_, i) =>
+    `<span class="${i === 0 ? 'active' : ''}" onclick="goToSlide(${i})"></span>`
+  ).join('');
+  startAutoPlay();
+}
+
+function goToSlide(n) {
+  const slides = document.querySelectorAll('.banner-slide');
+  const dots = document.querySelectorAll('.carousel-dots span');
+  slides[currentSlide].classList.remove('active');
+  dots[currentSlide].classList.remove('active');
+  currentSlide = (n + banners.length) % banners.length;
+  slides[currentSlide].classList.add('active');
+  dots[currentSlide].classList.add('active');
+}
+function slideBanner(d) { goToSlide(currentSlide + d); }
+window.slideBanner = slideBanner;
+window.goToSlide = goToSlide;
+
+function startAutoPlay() {
+  clearInterval(slideTimer);
+  slideTimer = setInterval(() => slideBanner(1), 4000);
+}
+
+// 悬停暂停轮播
+document.getElementById('bannerCarousel').addEventListener('mouseenter', () => clearInterval(slideTimer));
+document.getElementById('bannerCarousel').addEventListener('mouseleave', startAutoPlay);
+
+// ==================== 热门商品 ====================
+async function loadHotProducts() {
+  try {
+    const data = await productApi.hot();
+    renderProductGrid('hotProducts', mergeWithLocalData(data || []).slice(0, 8));
+  } catch (e) {
+    console.error('加载热门商品失败:', e);
+  }
+}
+
+// ==================== 新品推荐 ====================
+async function loadNewProducts() {
+  try {
+    const data = await productApi.newest();
+    renderProductGrid('newProducts', mergeWithLocalData(data || []).slice(0, 8));
+  } catch (e) {
+    console.error('加载新品失败:', e);
+  }
+}
+
+// 生成颜色占位图（根据名称生成固定颜色）
+function colorPlaceholder(name) {
+  const colors = ['#E74C3C','#3498DB','#2ECC71','#9B59B6','#F39C12','#1ABC9C','#E67E22','#16A085','#D35400','#8E44AD','#2980B9','#27AE60'];
+  const idx = (name || '').charCodeAt(0) % colors.length;
+  const char = (name || '?').charAt(0);
+  return `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${colors[idx]};color:#fff;font-size:32px;font-weight:800;border-radius:8px;">${char}</div>`;
+}
+
+// 渲染商品卡片
+function renderProductGrid(containerId, products) {
+  const el = document.getElementById(containerId);
+  if (!products.length) {
+    el.innerHTML = '<div class="empty-state"><p>暂无数据</p></div>';
+    return;
+  }
+  el.innerHTML = products.map(p => {
+    const name = p.name || p.productName || '-';
+    let imgSrc = p.image || p.productImage;
+    // 本地相对路径（./开头）直接使用，不再通过 imgUrl 拼接
+    if (imgSrc && !imgSrc.startsWith('./') && !imgSrc.startsWith('http') && !imgSrc.startsWith('data:')) {
+      imgSrc = imgUrl(imgSrc);
+    }
+    return `
+    <a class="product-card" href="detail.html?id=${p.id}&type=product">
+      <div class="img-wrap">
+        ${imgSrc ? `<img src="${imgSrc}" alt="${name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div style="display:none">${colorPlaceholder(name)}</div>` : colorPlaceholder(name)}
+      </div>
+      <div class="info">
+        <div class="name">${name}</div>
+        <div class="price-row">
+          <span class="price">¥${parseFloat(p.price || 0).toFixed(2)}</span>
+          ${p.originalPrice && p.originalPrice > p.price ? `<span class="original-price">¥${parseFloat(p.originalPrice).toFixed(2)}</span>` : ''}
+          <span class="sales-tag">${p.sales || 0}已售</span>
+        </div>
+      </div>
+    </a>`;
+  }).join('');
+}
+
+// ==================== 视频 ====================
+async function loadVideos() {
+  try {
+    const userId = getUserId();
+    const data = await videoApi.list(userId);
+    const el = document.getElementById('videoList');
+    if (!data || !data.length) {
+      el.innerHTML = '<div style="padding:12px;color:#999;font-size:13px;">暂无视频内容</div>';
+      return;
+    }
+    el.innerHTML = data.slice(0, 8).map(v => `
+      <div class="video-card" onclick="location.href='detail.html?id=${v.id}&type=video'">
+        <div class="cover-wrap">
+          ${v.coverUrl ? `<img src="${imgUrl(v.coverUrl)}" alt="${v.title}" onerror="this.style.background='#eee'">` : '<div style="width:100%;height:100%;background:#ddd;"></div>'}
+          <div class="play-overlay"><div class="play-icon">▶</div></div>
+        </div>
+        <div class="video-info">
+          <div class="video-title">${v.title || '未命名视频'}</div>
+          <div class="video-stats">
+            <span>❤️${v.likes || 0}</span><span>💬${v.comments || 0}</span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    console.error('加载视频失败:', e);
+  }
+}
+
+// ==================== 帖子/动态（轮播） ====================
+let postSlides = [];
+let currentPostSlide = 0;
+
+async function loadPosts() {
+  try {
+    const data = await postApi.list('page=0&size=8');
+    let posts = [];
+    if (data && data.content && data.content.length) {
+      posts = data.content;
+    } else if (Array.isArray(data) && data.length) {
+      posts = data;
+    }
+    renderPostCarousel(posts);
+  } catch (e) {
+    console.error('加载动态失败:', e);
+    document.getElementById('postSlides').innerHTML =
+      '<div class="empty-state" style="display:flex;align-items:center;justify-content:center;height:100%;"><div class="empty-text">暂无动态</div></div>';
+  }
+}
+
+function renderPostCarousel(posts) {
+  postSlides = posts;
+  const slidesEl = document.getElementById('postSlides');
+  const dotsEl = document.getElementById('postDots');
+  if (!posts.length) {
+    slidesEl.innerHTML = '<div class="empty-state" style="display:flex;align-items:center;justify-content:center;height:100%;"><div class="empty-text">暂无动态</div></div>';
+    return;
+  }
+  slidesEl.innerHTML = posts.map((p, i) => `
+    <div class="post-slide ${i === 0 ? 'active' : ''}" onclick="location.href='detail.html?id=${p.id}&type=post'">
+      <div class="post-slide-inner">
+        <div class="post-slide-img-wrap">
+          ${(p.imageUrl || p.image)
+            ? `<img class="post-slide-img" src="${imgUrl(p.imageUrl || p.image)}" alt="${p.title}" onerror="this.parentElement.style.display='none'">`
+            : `<div style="width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,#667eea,#764ba2);border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:40px;font-weight:800;">📝</div>`}
+        </div>
+        <div class="post-slide-body">
+          <div class="post-slide-title">${p.title || '无标题'}</div>
+          <div class="post-slide-meta">
+            <span>👤 ${p.userName || '匿名'}</span>
+            <span>💬 ${p.commentCount || 0}</span>
+            <span>👍 ${p.likeCount || 0}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+  dotsEl.innerHTML = posts.map((_, i) =>
+    `<span class="${i === 0 ? 'active' : ''}" onclick="goToPostSlide(${i})"></span>`
+  ).join('');
+}
+
+// ==================== 分类/标签 ====================
+async function loadCategories() {
+  try {
+    const data = await categoryApi.list();
+    const el = document.getElementById('tagCloud');
+    if (!data || !data.length) return;
+    // 用分类名作为标签
+    el.innerHTML = data.map(c =>
+      `<span class="tag" onclick="location.href='product.html?categoryId=${c.id}'">${c.name}</span>`
+    ).join('');
+    // 补充一些热门标签
+    const extraTags = ['二手交易', '失物招领', '兼职招聘', '校园公告', '美食推荐', '学习资料'];
+    extraTags.forEach(t => {
+      el.innerHTML += `<span class="tag" onclick="searchTag('${t}')">${t}</span>`;
+    });
+  } catch (e) {
+    console.log('分类加载失败，使用默认标签');
+  }
+}
+
+function searchTag(tag) {
+  location.href = `market.html?keyword=${encodeURIComponent(tag)}`;
+}
+
+// 工具方法
+function scrollRow(id, dir) {
+  const el = document.getElementById(id);
+  const scrollAmount = 200;
+  el.scrollBy({ left: dir * scrollAmount, behavior: 'smooth' });
+}
+window.scrollRow = scrollRow;
+
+// 新品推荐滑动按钮
+function scrollNew(dir) {
+  const el = document.getElementById('newProducts');
+  el.scrollBy({ left: dir * 200, behavior: 'smooth' });
+}
+window.scrollNew = scrollNew;
+
+// 购物车角标
+async function updateCartBadge() {
+  const userId = getUserId();
+  if (!userId) return;
+  try {
+    const { default: api } = await import('./js/api.js');
+    const carts = await api(`/cart?userId=${userId}`);
+    const countEl = document.querySelector('.cart-count');
+    if (carts && carts.length) {
+      countEl.textContent = carts.reduce((s, c) => s + c.quantity, 0);
+      countEl.style.display = 'flex';
+    } else {
+      countEl.style.display = 'none';
+    }
+  } catch (e) {}
+}
+
+// 头像更新
+function updateAvatar() {
+  const avatar = localStorage.getItem('avatar');
+  const el = document.getElementById('headerAvatar');
+  if (avatar && avatar !== 'null' && avatar !== 'undefined') {
+    el.innerHTML = `<img src="${imgUrl(avatar)}" alt="" onerror="this.onerror=null;this.src='http://localhost:8080/api/h5img/banner/banner1.jpg'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+  } else {
+    el.innerHTML = '<img src="http://localhost:8080/api/h5img/banner/banner1.jpg" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
+  }
+}
+
+// 帖子轮播控制
+function goToPostSlide(n) {
+  const slides = document.querySelectorAll('.post-slide');
+  const dots = document.querySelectorAll('.post-dots span');
+  slides[currentPostSlide].classList.remove('active');
+  dots[currentPostSlide].classList.remove('active');
+  currentPostSlide = (n + postSlides.length) % postSlides.length;
+  slides[currentPostSlide].classList.add('active');
+  dots[currentPostSlide].classList.add('active');
+}
+function slidePost(d) { goToPostSlide(currentPostSlide + d); }
+window.slidePost = slidePost;
+window.goToPostSlide = goToPostSlide;
+
+function goProfile() {
+  const uid = getUserId();
+  location.href = uid ? 'mine.html' : 'login.html';
+}
+window.goProfile = goProfile;
+
+</script>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <div class="footer-logo">26<span>度</span>校园</div>
+      <p>广州南方学院一站式校园生活服务平台<br>专注为师生提供便捷的餐饮、购物、资讯服务<br>联系电话：400-123-4567（工作日 9:00-18:00）<br><span class="footer-team"><strong>开发小组成员：</strong>陈钰添、叶宇成、侍衡、钟伟洪</span></p>
+    </div>
+    <div class="footer-links">
+      <div>
+        <h4>快速导航</h4>
+        <ul><li><a href="product.html">🍱 点餐外卖</a></li><li><a href="market.html">🏪 校园集市</a></li><li><a href="video.html">🎬 校园视频</a></li><li><a href="map.html">🗺️ 校园地图</a></li></ul>
+      </div>
+      <div>
+        <h4>帮助中心</h4>
+        <ul><li><a href="#">关于我们</a></li><li><a href="#">用户协议</a></li><li><a href="#">隐私政策</a></li><li><a href="#">意见反馈</a></li></ul>
+      </div>
+      <div>
+        <h4>联系方式</h4>
+        <ul><li>📍 广州市从化区广州南方学院</li><li>📧 support@26du.com</li><li>⏰ 周一至周五 9:00-18:00</li></ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">© 2026 26度校园服务平台 · 广州南方学院项目实训作品 · 保留所有权利</div>
+</footer>
+</body>
+</html>
